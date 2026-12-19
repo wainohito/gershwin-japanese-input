@@ -1,6 +1,9 @@
 # NBInputMethod for GTK 3: im-nbime.so, and nbimegtktest (test/).
 # gmake; gmake install PREFIX=/Local/Library/NBIME (or ~/Library/NBIME)
-CC ?= clang
+# gmake's default CC is cc, which NextBSD lacks.
+ifeq ($(origin CC),default)
+CC = clang
+endif
 PREFIX ?= /Local/Library/NBIME
 GTKDIR = $(PREFIX)/lib/gtk-3.0
 CFLAGS += -O2 -g -Wall -fPIC $(shell pkg-config --cflags gtk+-3.0)

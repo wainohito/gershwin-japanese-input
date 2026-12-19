@@ -33,7 +33,7 @@ Terminal での日本語入力は gershwin-terminal 本体への変更です（[
 NextBSD の Gershwin で、デスクトップのユーザとして実行します。
 
 ```sh
-make -C server-anthy                 # anthy-unicode（FreeBSD 15 の ja-anthy-unicode）が必要
+gmake -C server-anthy                # anthy-unicode（FreeBSD 15 の ja-anthy-unicode）が必要
 server-azookey/build.sh              # Swift 6 と azooKey の llama.cpp が必要（下を参照）
 ./install.sh
 ```
@@ -133,7 +133,7 @@ document edited; the commit is one ordinary insertText:.
 On Gershwin (NextBSD), as the desktop user:
 
 ```sh
-make -C server-anthy          # needs ja-anthy-unicode (FreeBSD 15 package)
+gmake -C server-anthy         # needs ja-anthy-unicode (FreeBSD 15 package)
 server-azookey/build.sh       # see "The azooKey server" below
 ./install.sh
 ```
@@ -207,18 +207,26 @@ PROTOCOL.md), so a registered word is found inside a sentence.
 
 ### Tests
 
-All on a spare X server (Xvfb) with real XTest keys, not on the desktop:
+All on a spare X server (Xvfb) with real XTest keys, not on the desktop.
+The font settings need the session's fontconfig file, and the GTK
+programs (the menu test starts one too) need the module:
 
 ```sh
+export DISPLAY=:9 FONTCONFIG_FILE=/System/Library/Preferences/fonts.conf
+export GTK_IM_MODULE=nbime GTK_IM_MODULE_FILE=/Local/Library/NBIME/lib/gtk-3.0/immodules.cache
 gmake -C test && test/obj/nbimetest ~/Library/Bundles/NBInputMethod.bundle
 gmake -C gtk && HOME=$(mktemp -d) NBIME_ENGINE=anthy \
-    GTK_IM_MODULE=nbime GTK_IM_MODULE_FILE=/Local/Library/NBIME/lib/gtk-3.0/immodules.cache \
-    gtk/nbimegtktest
+    NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=disabled: gtk/nbimegtktest
 gmake -C menuextra/test && menuextra/test/obj/menuextratest \
     /Local/Library/MenuExtras/JapaneseInput.gsmenuextra gtk/nbimegtktest
 gmake -C prefpane/test && prefpane/test/obj/panesnap \
     /Local/Library/Bundles/JapaneseInput.prefPane /tmp/pane
 ```
+
+Without a D-Bus session, GTK starts dbus-launch and the AT-SPI bus for
+itself, and they outlive the test: under FreeBSD's timeout(1), which waits
+for every descendant, the test then seems to hang. NO_AT_BRIDGE=1 and
+DBUS_SESSION_BUS_ADDRESS=disabled: keep them from starting.
 
 ### The azooKey server
 

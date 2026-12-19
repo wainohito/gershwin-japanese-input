@@ -16,23 +16,26 @@ if [ -z "$GNUSTEP_MAKEFILES" ]; then
 	. /System/Library/Makefiles/GNUstep.sh
 fi
 SUDO=
-[ -w /Local/Library ] || SUDO=sudo
+[ -w /Local/Library ] || SUDO="sudo -E"
 
-gmake -C frontend >/dev/null && gmake -C frontend install >/dev/null
+gmake -C frontend >/dev/null
+gmake -C frontend install >/dev/null
 echo "frontend: installed in ~/Library/Bundles"
 for d in menuextra prefpane; do
-	gmake -C $d >/dev/null && $SUDO gmake -C $d install >/dev/null
+	gmake -C $d >/dev/null
+	$SUDO gmake -C $d install >/dev/null
 	echo "$d: installed"
 done
 if pkg-config --exists gtk+-3.0 2>/dev/null; then
-	gmake -C gtk >/dev/null && $SUDO gmake -C gtk install PREFIX=/Local/Library/NBIME >/dev/null
+	gmake -C gtk >/dev/null
+	$SUDO gmake -C gtk install PREFIX=/Local/Library/NBIME >/dev/null
 	echo "gtk: installed in /Local/Library/NBIME/lib/gtk-3.0"
 else
 	echo "gtk: skipped (no gtk+-3.0)"
 fi
 
-# The servers, when built here; else the NextBSD-ja-input package's in
-# /Local/Library/NBIME are used.
+# The servers, when built here. Else those already in ~/Library/NBIME
+# stay, or the NextBSD-ja-input package's in /Local/Library/NBIME are used.
 N=$HOME/Library/NBIME/bin
 P=server-azookey/.build/out/Products/Release-freebsd-x86_64
 if [ -x server-anthy/nbime-anthy ] && [ -x $P/nbime-azookey ]; then
@@ -44,18 +47,22 @@ if [ -x server-anthy/nbime-anthy ] && [ -x $P/nbime-azookey ]; then
 		cp -R "$b" "$N/"
 	done
 	echo "servers: installed in $N"
+elif [ -x "$N/nbime-start.sh" ]; then
+	echo "servers: not built here; those in $N stay"
+elif [ -x /Local/Library/NBIME/bin/nbime-start.sh ]; then
+	echo "servers: not built here; those in /Local/Library/NBIME are used"
 else
-	echo "servers: not built here; the ones in /Local/Library/NBIME are used"
+	echo "servers: none; build them (README) or install NextBSD-ja-input"
 fi
 
 # Every GNUstep app of this user loads the IME (NSGlobalDomain), except
 # those in the ExcludedApps setting. Gershwin lists its own bundles there
 # too (GershwinBehaviors.bundle), so ours is added to the list.
 B=$HOME/Library/Bundles/NBInputMethod.bundle
-cur=$(defaults read NSGlobalDomain GSAppKitUserBundles 2>/dev/null | tr -d '\n' | sed -n 's/^NSGlobalDomain GSAppKitUserBundles //p' || true)
+cur=$(defaults read NSGlobalDomain GSAppKitUserBundles 2>/dev/null | tr -d '\n' | sed -n "s/^NSGlobalDomain GSAppKitUserBundles //p" | sed "s/^'//; s/'\$//" || true)
 case "$cur" in
 *NBInputMethod.bundle*) ;;
-""|"'()'"|"()") defaults write NSGlobalDomain GSAppKitUserBundles "(\"$B\")" ;;
+""|"()") defaults write NSGlobalDomain GSAppKitUserBundles "(\"$B\")" ;;
 "("*")")
 	echo "GSAppKitUserBundles was: $cur"
 	defaults write NSGlobalDomain GSAppKitUserBundles "$(printf '%s' "$cur" | sed "s|)\$|, \"$B\")|")" ;;

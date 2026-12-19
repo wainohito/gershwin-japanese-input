@@ -6,3 +6,6 @@ obj/
 server-anthy/nbime-anthy
 gtk/nbimegtktest
 gtk/immodules.cache
+*.bundle/
+*.gsmenuextra/
+*.prefPane/
