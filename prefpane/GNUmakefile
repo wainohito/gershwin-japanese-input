@@ -1,0 +1,15 @@
+# JapaneseInput.prefPane: NBInputMethod's settings in System Preferences.
+# gmake install puts it in /Local/Library/Bundles, where System
+# Preferences looks for panes.
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = LOCAL
+
+BUNDLE_NAME = JapaneseInput
+BUNDLE_EXTENSION = .prefPane
+JapaneseInput_PRINCIPAL_CLASS = JapaneseInputPane
+JapaneseInput_OBJC_FILES = JapaneseInputPane.m Shared.m
+JapaneseInput_RESOURCE_FILES = JapaneseInput.png
+JapaneseInput_BUNDLE_LIBS = -lPreferencePanes -lgnustep-gui -lgnustep-base
+ADDITIONAL_OBJCFLAGS += -I../shared -fobjc-arc
+
+include $(GNUSTEP_MAKEFILES)/bundle.make

@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "org.nextbsd.menuextra.japaneseinput";
+    CFBundleName = "JapaneseInput";
+    CFBundleVersion = "1.0";
+    GSMenuExtraPriority = 65;
+    GSPrincipalClass = "NBMenuExtra";
+}

@@ -1,0 +1,8 @@
+obj/
+.build/
+*.o
+*.so
+*.d
+server-anthy/nbime-anthy
+gtk/nbimegtktest
+gtk/immodules.cache
