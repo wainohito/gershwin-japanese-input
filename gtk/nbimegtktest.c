@@ -3,7 +3,7 @@
  * the GNUstep bundle. Run it on a spare server (Xvfb), with
  *   GTK_IM_MODULE=nbime GTK_IM_MODULE_FILE=<a cache naming the module>
  *   HOME=<an empty directory> (default settings; learning kept apart)
- *   NBIME_ENGINE=anthy|azookey
+ *   NBIME_ENGINE=mozc|azookey
  */
 #include <gtk/gtk.h>
 #include <gdk/gdkx.h>
@@ -157,7 +157,7 @@ is_kanji_text(const char *s)
   return FALSE;
 }
 
-/* かんじ: anthy gives 漢字 first, azooKey 感じ. */
+/* かんじ: an engine gives 漢字 or 感じ first. */
 static gboolean is_kanji(const char *s) { return !strcmp(s, "漢字") || !strcmp(s, "感じ"); }
 static gboolean is_kanji_de(const char *s) { return !strcmp(s, "漢字で") || !strcmp(s, "感じで"); }
 

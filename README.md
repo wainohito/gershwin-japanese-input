@@ -10,7 +10,7 @@
 - **im-nbime.so**：GTK 3 のアプリ（Firefox など）のための入力モジュールです。GNUstep アプリと同じ変換サーバ、設定、学習を使います。
 - **JapaneseInput.gsmenuextra**：メニューバーの入力メニューです。前面のアプリの入力モード（あ／A）を表示し、モードと変換エンジンを切り替えます。
 - **JapaneseInput.prefPane**：システム環境設定の「日本語入力」パネルです（変換、入力、辞書と学習）。
-- **変換サーバ**：nbime-anthy（anthy-unicode。軽い）と nbime-azookey（[azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) と Zenzai。賢い）。どちらも別のプロセスで動きます。
+- **変換サーバ**：nbime-mozc（[Mozc](https://github.com/google/mozc)。標準。速くて軽い）と nbime-azookey（[azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) と Zenzai。賢い。なくてもかまいません）。どちらも別のプロセスで動きます。
 
 Terminal での日本語入力は gershwin-terminal 本体への変更です（[gershwin-terminal#16](https://github.com/gershwin-desktop/gershwin-terminal/pull/16)）。
 
@@ -33,12 +33,15 @@ Terminal での日本語入力は gershwin-terminal 本体への変更です（[
 NextBSD の Gershwin で、デスクトップのユーザとして実行します。
 
 ```sh
-gmake -C server-anthy                # anthy-unicode（FreeBSD 15 の ja-anthy-unicode）が必要
-server-azookey/build.sh              # Swift 6 と azooKey の llama.cpp が必要（下を参照）
+gmake -C server-mozc
+server-mozc/get-mozc.sh              # FreeBSD の ja-mozc-server から Mozc のサーバを取り出す
+server-azookey/build.sh              # azooKey も使うとき。Swift 6 と azooKey の llama.cpp が必要（下を参照）
 ./install.sh
 ```
 
-変換サーバを自分でビルドしない場合は、NextBSD-ja-input パッケージで /Local/Library/NBIME に入る変換サーバが使われます。
+変換サーバを自分でビルドしない場合は、パッケージで /Local/Library/NBIME か /usr/local/lib/nbime に入った変換サーバが使われます。
+
+前の版の anthy は、Mozc に置き換わりました。前の版から更新するときは、`git pull` のあと、上の gmake と get-mozc.sh を実行してから `./install.sh` で入れ直してください。anthy を選んでいた場合は Mozc になり、azooKey を選んでいた場合はそのままです。学習と単語登録も残ります。
 
 install.sh は NSGlobalDomain の GSAppKitUserBundles に NBInputMethod.bundle を追加します。各アプリは、次に起動したときから日本語を入力できます。入力メニューを出すには、Menu をいったん終了します（gershwin-session がまた起動します）。
 
@@ -82,7 +85,7 @@ back end, its menu bar and its System Preferences.
    │  CONVERT <left context> <kana>
    ▼
  engine servers, one process each (/tmp/nbime-<uid>/<engine>.sock)
-   nbime-anthy     C, anthy-unicode                       light, ~ms
+   nbime-mozc      C, drives a mozc_server of its own          ~5 ms, ~30 MB
    nbime-azookey   Swift, AzooKeyKanaKanjiConverter + Zenzai   ~50 ms, ~150 MB
 
  JapaneseInput.gsmenuextra (menuextra/): the input menu in Menu.
@@ -140,8 +143,9 @@ document edited; the commit is one ordinary insertText:.
 On Gershwin (NextBSD), as the desktop user:
 
 ```sh
-gmake -C server-anthy         # needs ja-anthy-unicode (FreeBSD 15 package)
-server-azookey/build.sh       # see "The azooKey server" below
+gmake -C server-mozc
+server-mozc/get-mozc.sh       # mozc_server, from FreeBSD's ja-mozc-server
+server-azookey/build.sh       # only for azooKey too; see "The azooKey server" below
 ./install.sh
 ```
 
@@ -153,9 +157,13 @@ server-azookey/build.sh       # see "The azooKey server" below
 | im-nbime.so, immodules.cache | /Local/Library/NBIME/lib/gtk-3.0 |
 | servers, nbime-start.sh | ~/Library/NBIME/bin (when built here) |
 
-Without servers built here, the ones of the NextBSD-ja-input package in
-/Local/Library/NBIME are used (NBIMEProgramDir() picks ~/Library/NBIME
-when bin/nbime-start.sh is there, else /Local/Library/NBIME).
+Without servers built here, a package's are used: NBIMEProgramDir() takes
+the first of ~/Library/NBIME, /Local/Library/NBIME and
+/usr/local/lib/nbime that has bin/nbime-start.sh.
+
+Mozc took anthy's place. To update an earlier version, `git pull`, run the
+first two commands above and ./install.sh again. A saved choice of anthy
+becomes Mozc and azooKey stays; learning and the user dictionary are kept.
 
 install.sh adds the bundle to NSGlobalDomain GSAppKitUserBundles, next to
 Gershwin's own bundles. Apps load it when they next start. Menu loads
@@ -198,7 +206,7 @@ logins no per-user session (nextbsd/nextbsd-userland#372).
 ### Settings
 
 All in the defaults domain `org.nextbsd.NBInputMethod`, shared by every
-app (shared/NBIMEShared.h lists them): Engine (azookey | anthy), Zenzai,
+app (shared/NBIMEShared.h lists them): Engine (mozc | azookey), Zenzai,
 ZenzaiModel (small | xsmall), Punctuation, FullWidthSpace,
 StartInJapanese, CommandTap, Learning, ToggleKey, ExcludedApps. A change
 posts `org.nextbsd.NBInputMethod.settingsChanged`; apps apply it at once.
@@ -222,7 +230,7 @@ programs (the menu test starts one too) need the module:
 export DISPLAY=:9 FONTCONFIG_FILE=/System/Library/Preferences/fonts.conf
 export GTK_IM_MODULE=nbime GTK_IM_MODULE_FILE=/Local/Library/NBIME/lib/gtk-3.0/immodules.cache
 gmake -C test && test/obj/nbimetest ~/Library/Bundles/NBInputMethod.bundle
-gmake -C gtk && HOME=$(mktemp -d) NBIME_ENGINE=anthy \
+gmake -C gtk && HOME=$(mktemp -d) NBIME_ENGINE=mozc \
     NO_AT_BRIDGE=1 DBUS_SESSION_BUS_ADDRESS=disabled: gtk/nbimegtktest
 gmake -C menuextra/test && menuextra/test/obj/menuextratest \
     /Local/Library/MenuExtras/JapaneseInput.gsmenuextra gtk/nbimegtktest
@@ -238,6 +246,17 @@ itself, and they outlive the test: under FreeBSD's timeout(1), which waits
 for every descendant, the test then seems to hang. NO_AT_BRIDGE=1 and
 DBUS_SESSION_BUS_ADDRESS=disabled: keep them from starting.
 
+### The Mozc server
+
+nbime-mozc (server-mozc/) starts a mozc_server for itself, with its files
+in ~/Library/NBIME/mozc, and turns each request into the keys of a Mozc
+session. Mozc keeps no history: learning is the IME's (above).
+get-mozc.sh takes mozc_server from FreeBSD's ja-mozc-server package
+(amd64 and arm64), checked by its SHA-256; it runs on NextBSD as it is.
+
+Engine is mozc unless azookey is chosen, and an engine that isn't
+installed gives way to the one that is.
+
 ### The azooKey server
 
 server-azookey/build.sh builds nbime-azookey with FreeBSD's swift6
@@ -250,5 +269,5 @@ linked llama back end on FreeBSD. The Zenzai models (zenz v3.2, CC BY-SA
 
 ## License
 
-MIT (LICENSE). The engines are their own projects: anthy-unicode (LGPL),
-AzooKeyKanaKanjiConverter (MIT), the zenz models (CC BY-SA 4.0).
+MIT (LICENSE). The engines are their own projects: Mozc (BSD 3-Clause;
+its dictionary under NAIST's license), AzooKeyKanaKanjiConverter (MIT), the zenz models (CC BY-SA 4.0).

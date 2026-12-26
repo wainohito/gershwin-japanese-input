@@ -51,13 +51,41 @@ static char *
 program_dir(void)
 {
   char *home = g_build_filename(g_get_home_dir(), "Library/NBIME", NULL);
-  char *script = g_build_filename(home, "bin/nbime-start.sh", NULL);
-  gboolean mine = g_file_test(script, G_FILE_TEST_IS_EXECUTABLE);
-  g_free(script);
-  if (mine)
-    return home;
+  const char *dirs[] = { home, "/Local/Library/NBIME", "/usr/local/lib/nbime" };
+  char *found = NULL;
+  for (guint i = 0; i < G_N_ELEMENTS(dirs) && found == NULL; i++)
+    {
+      char *script = g_build_filename(dirs[i], "bin/nbime-start.sh", NULL);
+      if (g_file_test(script, G_FILE_TEST_IS_EXECUTABLE))
+	found = g_strdup(dirs[i]);
+      g_free(script);
+    }
   g_free(home);
-  return g_strdup("/Local/Library/NBIME");
+  return found ? found : g_strdup("/usr/local/lib/nbime");
+}
+
+static gboolean
+installed(const char *engine)
+{
+  char *dir = program_dir();
+  char *name = g_strconcat("nbime-", engine, NULL);
+  char *path = g_build_filename(dir, "bin", name, NULL);
+  gboolean yes = g_file_test(path, G_FILE_TEST_IS_EXECUTABLE);
+  g_free(path);
+  g_free(name);
+  g_free(dir);
+  return yes;
+}
+
+/* As NBIMESettings() does: anything but azookey is mozc (anthy, before,
+   among them), and one that isn't installed gives way to one that is. */
+const char *
+engine_choice(const char *saved)
+{
+  gboolean azookey = g_strcmp0(saved, "azookey") == 0;
+  if (!installed(azookey ? "azookey" : "mozc") && installed(azookey ? "mozc" : "azookey"))
+    azookey = !azookey;
+  return azookey ? "azookey" : "mozc";
 }
 
 /* No server to talk to: start them (the script starts only those that

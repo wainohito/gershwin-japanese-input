@@ -99,10 +99,10 @@ load_settings(void)
       const char *s;
       g_free(settings.engine);
       g_free(settings.toggle_key);
-      s = pl_string(pl_get(d, "Engine"));
-      if (g_getenv("NBIME_ENGINE") != NULL)	/* for tests */
-	s = g_getenv("NBIME_ENGINE");
-      settings.engine = g_strdup(s ? s : "anthy");
+      s = g_getenv("NBIME_ENGINE");	/* for tests */
+      if (s == NULL)
+	s = engine_choice(pl_string(pl_get(d, "Engine")));
+      settings.engine = g_strdup(s);
       settings.punctuation = (int)pl_number(pl_get(d, "Punctuation"), 0);
       settings.full_width_space = pl_number(pl_get(d, "FullWidthSpace"), 1) != 0;
       settings.start_in_japanese = pl_number(pl_get(d, "StartInJapanese"), 0) != 0;

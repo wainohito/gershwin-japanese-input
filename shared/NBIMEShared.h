@@ -4,7 +4,9 @@
 #import <Foundation/Foundation.h>
 
 /* The settings: the defaults domain org.nextbsd.NBInputMethod.
-     Engine           NSString  azookey | anthy            (anthy)
+     Engine           NSString  mozc | azookey              (mozc)
+                                (NBIMESettings gives one that is
+                                installed; anthy, before, is mozc)
      Zenzai           BOOL      Zenzai on in azooKey        (YES)
      ZenzaiModel      NSString  small | xsmall              (small)
      Punctuation      NSInteger NBIMEPunctuation...         (0: 、。)
@@ -62,11 +64,15 @@ NSString *NBIMEEngineRequest(NSString *engine, NSString *line);
 /* "on", "off", "none" (no model loaded) or nil (no server). */
 NSString *NBIMEZenzaiState(void);
 
-/* Where the servers, dictionaries and models are: ~/Library/NBIME when
-   install.sh put them there (bin/nbime-start.sh), else
-   /Local/Library/NBIME (the NextBSD-ja-input package). The user's own
+/* Where the servers, dictionaries and models are, the first of these that
+   has bin/nbime-start.sh: ~/Library/NBIME (install.sh),
+   /Local/Library/NBIME, /usr/local/lib/nbime (a package). The user's own
    files (learning, user dictionary) are always in ~/Library/NBIME. */
 NSString *NBIMEProgramDir(void);
+/* NO when none of them has it. */
+BOOL NBIMEEnginesInstalled(void);
+/* One engine (mozc, azookey) is there: each is a package of its own. */
+BOOL NBIMEEngineInstalled(NSString *engine);
 
 /* Runs NBIMEProgramDir()/bin/nbime-start.sh [arg] (nil: start what isn't
    running; "restart"). NO when it isn't installed. */

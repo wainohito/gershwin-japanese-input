@@ -313,23 +313,30 @@ tmp_path(NSString *name)
   [menu addItem: [NSMenuItem separatorItem]];
   [self _add: menu title: @"変換エンジン" action: NULL];
   NSString *engine = NBIMESetting(@"Engine");
-  BOOL anthy = NBIMEEngineRequest(@"anthy", @"PING") != nil;
+  BOOL azookey = [engine isEqual: @"azookey"];
+  BOOL mozcUp = NBIMEEngineRequest(@"mozc", @"PING") != nil;
   NSString *zenzai = NBIMEZenzaiState();
-  item = [self _add: menu title: zenzai ? @"azooKey（賢さ優先）" : @"azooKey（賢さ優先）— 停止中"
-	     action: @selector(chooseEngine:)];
-  [item setRepresentedObject: @"azookey"];
-  [item setState: [engine isEqual: @"azookey"] ? NSOnState : NSOffState];
-  BOOL hasModel = zenzai != nil && ![zenzai isEqual: @"none"];
-  item = [self _add: menu title: @"    Zenzai（AI で文脈を考慮）"
-	     action: (hasModel && [engine isEqual: @"azookey"]) ? @selector(toggleZenzai:) : NULL];
-  [item setState: [zenzai isEqual: @"on"] ? NSOnState : NSOffState];
-  item = [self _add: menu title: anthy ? @"Anthy（軽さ優先）" : @"Anthy（軽さ優先）— 停止中"
-	     action: @selector(chooseEngine:)];
-  [item setRepresentedObject: @"anthy"];
-  [item setState: [engine isEqual: @"anthy"] ? NSOnState : NSOffState];
+  if (NBIMEEngineInstalled(@"mozc"))
+    {
+      item = [self _add: menu title: mozcUp ? @"Mozc（標準）" : @"Mozc（標準）— 停止中"
+		 action: @selector(chooseEngine:)];
+      [item setRepresentedObject: @"mozc"];
+      [item setState: azookey ? NSOffState : NSOnState];
+    }
+  if (NBIMEEngineInstalled(@"azookey"))
+    {
+      item = [self _add: menu title: zenzai ? @"azooKey（賢さ優先）" : @"azooKey（賢さ優先）— 停止中"
+		 action: @selector(chooseEngine:)];
+      [item setRepresentedObject: @"azookey"];
+      [item setState: azookey ? NSOnState : NSOffState];
+      BOOL hasModel = zenzai != nil && ![zenzai isEqual: @"none"];
+      item = [self _add: menu title: @"    Zenzai（AI で文脈を考慮）"
+		 action: (hasModel && azookey) ? @selector(toggleZenzai:) : NULL];
+      [item setState: [zenzai isEqual: @"on"] ? NSOnState : NSOffState];
+    }
 
   [menu addItem: [NSMenuItem separatorItem]];
-  [self _add: menu title: (anthy && zenzai) ? @"変換サーバを再起動" : @"変換サーバを起動"
+  [self _add: menu title: (azookey ? zenzai != nil : mozcUp) ? @"変換サーバを再起動" : @"変換サーバを起動"
       action: @selector(restartServers:)];
   if ([self _settingsPane] != nil)
     [self _add: menu title: @"日本語入力環境設定を開く…" action: @selector(openSettings:)];

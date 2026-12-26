@@ -35,24 +35,35 @@ else
 fi
 
 # The servers, when built here. Else those already in ~/Library/NBIME
-# stay, or the NextBSD-ja-input package's in /Local/Library/NBIME are used.
+# stay, or a package's (/Local/Library/NBIME, /usr/local/lib/nbime) are used.
 N=$HOME/Library/NBIME/bin
 P=server-azookey/.build/out/Products/Release-freebsd-x86_64
-if [ -x server-anthy/nbime-anthy ] && [ -x $P/nbime-azookey ]; then
-	mkdir -p "$N"
-	install -m 755 server-anthy/nbime-anthy $P/nbime-azookey nbime-start.sh "$N/"
-	# azooKey finds its dictionary in resource bundles beside the binary.
-	for b in $P/*.bundle; do
-		rm -rf "$N/$(basename "$b")"
-		cp -R "$b" "$N/"
-	done
-	echo "servers: installed in $N"
+if [ -x server-mozc/nbime-mozc ] && [ -x server-mozc/mozc/mozc_server ]; then
+	mkdir -p "$N" "$N/../engines"
+	install -m 755 server-mozc/nbime-mozc nbime-start.sh "$N/"
+	rm -rf "$N/../engines/mozc"
+	cp -R server-mozc/mozc "$N/../engines/mozc"
+	# anthy's server, before Mozc took its place.
+	rm -f "$N/nbime-anthy"
+	echo "Mozc: installed in $N"
+	if [ -x $P/nbime-azookey ]; then
+		install -m 755 $P/nbime-azookey "$N/"
+		# azooKey finds its dictionary in resource bundles beside it.
+		for b in $P/*.bundle; do
+			rm -rf "$N/$(basename "$b")"
+			cp -R "$b" "$N/"
+		done
+		echo "azooKey: installed in $N"
+	elif [ -x "$N/nbime-azookey" ]; then
+		echo "azooKey: not built here; the one in $N stays"
+	fi
+	sh "$N/nbime-start.sh" restart
 elif [ -x "$N/nbime-start.sh" ]; then
 	echo "servers: not built here; those in $N stay"
-elif [ -x /Local/Library/NBIME/bin/nbime-start.sh ]; then
-	echo "servers: not built here; those in /Local/Library/NBIME are used"
+elif [ -x /Local/Library/NBIME/bin/nbime-start.sh ] || [ -x /usr/local/lib/nbime/bin/nbime-start.sh ]; then
+	echo "servers: not built here; the installed package's are used"
 else
-	echo "servers: none; build them (README) or install NextBSD-ja-input"
+	echo "servers: none; build Mozc (README)"
 fi
 
 # Every GNUstep app of this user loads the IME (NSGlobalDomain), except

@@ -132,9 +132,9 @@ JIRowLabel(CGFloat y, NSString *text)
 /* ------------------------------------------------------------------ */
 /* State                                                               */
 
-- (NSString *) _anthyState
+- (NSString *) _mozcState
 {
-  return NBIMEEngineRequest(@"anthy", @"PING") ? @"動作中" : @"停止中";
+  return NBIMEEngineRequest(@"mozc", @"PING") ? @"動作中" : @"停止中";
 }
 
 - (NSString *) _azookeyState
@@ -161,7 +161,7 @@ model_installed(NSString *model)
 - (void) _reload
 {
   NSString *state = [NSString stringWithFormat: @"%@\n%@\n%@\n%lu",
-			      NBIMESettings(), [self _anthyState], [self _azookeyState],
+			      NBIMESettings(), [self _mozcState], [self _azookeyState],
 			      (unsigned long)[NBIMEUserDictEntries() count]];
   if ([state isEqualToString: _shown])
     return;
@@ -231,59 +231,79 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 
 - (NSView *) _engineSection: (CGFloat)width
 {
+  if (!NBIMEEnginesInstalled())
+    {
+      JIFlippedView *none = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
+      CGFloat h = add_note(none, 0, 0, width, @"変換エンジンが入っていません。入れ方は README にあります。");
+      [none setFrameSize: NSMakeSize(width, h)];
+      return none;
+    }
   NSDictionary *s = NBIMESettings();
   BOOL azookey = [[s objectForKey: @"Engine"] isEqualToString: @"azookey"];
   BOOL zenzai = [[s objectForKey: @"Zenzai"] boolValue];
   JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
   CGFloat y = 0, x2 = JIIndent;
+  BOOL haveMozc = NBIMEEngineInstalled(@"mozc");
+  BOOL haveAzooKey = NBIMEEngineInstalled(@"azookey");
 
-  [self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
-	  title: @"azooKey（賢さ優先）" state: azookey action: @selector(chooseAzooKey:) in: v];
+  [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
+	   title: @"Mozc（標準）" state: !azookey action: @selector(chooseMozc:) in: v]
+    setEnabled: haveMozc];
   y += JILine;
-  y += add_note(v, x2, y, width - x2, @"文脈を見て変換します。メモリを多めに使います。") + 6;
-  [self _button: NSMakeRect(x2, y, width - x2, JISwitchHeight) type: NSSwitchButton
-	  title: @"Zenzai（AI で文脈を考慮して変換を補正）" state: zenzai
-	 action: @selector(toggleZenzai:) in: v];
-  y += JILine + 4;
+  y += add_note(v, x2, y, width - x2, haveMozc ? @"速くて軽い、標準のエンジンです。"
+		: @"入っていません。入れ方は README にあります。") + 6;
 
-  /* The model: only those installed. */
-  NSMutableArray *titles = [NSMutableArray array];
-  NSInteger selected = 0;
-  NSString *model = [s objectForKey: @"ZenzaiModel"];
-  for (int i = 0; i < 2; i++)
+  [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
+	   title: @"azooKey（賢さ優先）" state: azookey action: @selector(chooseAzooKey:) in: v]
+    setEnabled: haveAzooKey];
+  y += JILine;
+  if (!haveAzooKey)
+    y += add_note(v, x2, y, width - x2,
+		  @"入っていません。入れ方は README にあります。") + JIRowGap + 4;
+  else
     {
-      NSString *m = JIModels[i];
-      NSString *t = [m isEqualToString: @"small"] ? @"small（高精度・約 70 MB）"
-						  : @"xsmall（軽量・約 20 MB）";
-      if (!model_installed(m))
-	t = [t stringByAppendingString: @" — 未インストール"];
-      if ([m isEqualToString: model])
-	selected = i;
-      [titles addObject: t];
-    }
-  [v addSubview: JILabel(NSMakeRect(x2 + 20, y + 3, 110, 20), @"モデル:", nil)];
-  NSPopUpButton *p = [self _popup: NSMakeRect(x2 + 130, y, JIPopupWidth, JIButtonHeight)
-			    items: titles selected: selected
-			   action: @selector(chooseModel:) in: v];
-  [p setEnabled: zenzai];
-  y += JIButtonHeight + JIRowGap;
+      y += add_note(v, x2, y, width - x2, @"文脈を見て変換します。メモリを多めに使います。") + 6;
+      [[self _button: NSMakeRect(x2, y, width - x2, JISwitchHeight) type: NSSwitchButton
+	      title: @"Zenzai（AI で文脈を考慮して変換を補正）" state: zenzai
+	     action: @selector(toggleZenzai:) in: v]
+	setEnabled: azookey];
+      y += JILine + 4;
 
-  [self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
-	  title: @"Anthy（軽さ優先）" state: !azookey action: @selector(chooseAnthy:) in: v];
-  y += JILine;
-  y += add_note(v, x2, y, width - x2, @"軽く速い、昔ながらの変換です。") + JIRowGap + 4;
+      /* The model: only those installed. */
+      NSMutableArray *titles = [NSMutableArray array];
+      NSInteger selected = 0;
+      NSString *model = [s objectForKey: @"ZenzaiModel"];
+      for (int i = 0; i < 2; i++)
+	{
+	  NSString *m = JIModels[i];
+	  NSString *t = [m isEqualToString: @"small"] ? @"small（高精度・約 70 MB）"
+						      : @"xsmall（軽量・約 20 MB）";
+	  if (!model_installed(m))
+	    t = [t stringByAppendingString: @" — 未インストール"];
+	  if ([m isEqualToString: model])
+	    selected = i;
+	  [titles addObject: t];
+	}
+      [v addSubview: JILabel(NSMakeRect(x2 + 20, y + 3, 110, 20), @"モデル:", nil)];
+      NSPopUpButton *p = [self _popup: NSMakeRect(x2 + 130, y, JIPopupWidth, JIButtonHeight)
+				items: titles selected: selected
+			       action: @selector(chooseModel:) in: v];
+      [p setEnabled: azookey && zenzai];
+      y += JIButtonHeight + JIRowGap + 4;
+    }
 
   /* The servers. */
   [v addSubview: JILabel(NSMakeRect(0, y, width - JIButtonWidth - 8, 18),
-			 [NSString stringWithFormat: @"変換サーバ:  azooKey %@", [self _azookeyState]],
+			 [NSString stringWithFormat: @"Mozc: %@", [self _mozcState]],
 			 JISmallFont())];
   [self _button: NSMakeRect(width - JIButtonWidth, y + 4, JIButtonWidth, JIButtonHeight)
 	   type: NSMomentaryPushInButton title: @"再起動" state: NO
 	 action: @selector(restartServers:) in: v];
   y += 18;
-  [v addSubview: JILabel(NSMakeRect(0, y, width - JIButtonWidth - 8, 18),
-			 [NSString stringWithFormat: @"                    Anthy %@", [self _anthyState]],
-			 JISmallFont())];
+  if (haveAzooKey)
+    [v addSubview: JILabel(NSMakeRect(0, y, width - JIButtonWidth - 8, 18),
+			   [NSString stringWithFormat: @"azooKey: %@", [self _azookeyState]],
+			   JISmallFont())];
   y += 18;
 
   [v setFrameSize: NSMakeSize(width, y)];
@@ -425,7 +445,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 }
 
 - (void) chooseAzooKey: (id)sender { [self _setEngine: @"azookey"]; }
-- (void) chooseAnthy: (id)sender { [self _setEngine: @"anthy"]; }
+- (void) chooseMozc: (id)sender { [self _setEngine: @"mozc"]; }
 
 - (void) toggleZenzai: (id)sender
 {

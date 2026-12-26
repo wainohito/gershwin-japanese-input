@@ -54,7 +54,7 @@ NSDictionary *
 NBIMESettings(void)
 {
   NSMutableDictionary *s = [NSMutableDictionary dictionaryWithObjectsAndKeys:
-    @"anthy", @"Engine",
+    @"mozc", @"Engine",
     [NSNumber numberWithBool: YES], @"Zenzai",
     @"small", @"ZenzaiModel",
     [NSNumber numberWithInteger: NBIMEPunctuationJapanese], @"Punctuation",
@@ -65,6 +65,18 @@ NBIMESettings(void)
     @"ctrl-space", @"ToggleKey",
     NBIMEDefaultExcludedApps(), @"ExcludedApps", nil];
   [s addEntriesFromDictionary: saved_settings()];
+  /* What there is of the engine chosen: Mozc took anthy's place, and one
+     that isn't installed gives way to one that is. */
+  NSString *engine = [s objectForKey: @"Engine"];
+  if (![engine isEqual: @"azookey"])
+    engine = @"mozc";
+  if (!NBIMEEngineInstalled(engine))
+    {
+      NSString *other = [engine isEqual: @"mozc"] ? @"azookey" : @"mozc";
+      if (NBIMEEngineInstalled(other))
+	engine = other;
+    }
+  [s setObject: engine forKey: @"Engine"];
   return s;
 }
 
@@ -162,14 +174,39 @@ NBIMEZenzaiState(void)
   return eq.location == NSNotFound ? nil : [r substringFromIndex: NSMaxRange(eq)];
 }
 
+/* The first folder with the engines in it, or nil. */
+static NSString *
+engines_dir(void)
+{
+  NSArray *dirs = [NSArray arrayWithObjects:
+    [NSHomeDirectory() stringByAppendingPathComponent: @"Library/NBIME"],
+    @"/Local/Library/NBIME", @"/usr/local/lib/nbime", nil];
+  for (NSString *dir in dirs)
+    if ([[NSFileManager defaultManager] isExecutableFileAtPath:
+	   [dir stringByAppendingPathComponent: @"bin/nbime-start.sh"]])
+      return dir;
+  return nil;
+}
+
 NSString *
 NBIMEProgramDir(void)
 {
-  NSString *home = [NSHomeDirectory() stringByAppendingPathComponent: @"Library/NBIME"];
-  if ([[NSFileManager defaultManager] isExecutableFileAtPath:
-	 [home stringByAppendingPathComponent: @"bin/nbime-start.sh"]])
-    return home;
-  return @"/Local/Library/NBIME";
+  NSString *dir = engines_dir();
+  return dir != nil ? dir : @"/usr/local/lib/nbime";
+}
+
+BOOL
+NBIMEEnginesInstalled(void)
+{
+  return engines_dir() != nil;
+}
+
+BOOL
+NBIMEEngineInstalled(NSString *engine)
+{
+  return [[NSFileManager defaultManager] isExecutableFileAtPath:
+    [NBIMEProgramDir() stringByAppendingPathComponent:
+      [@"bin/nbime-" stringByAppendingString: engine]]];
 }
 
 BOOL
@@ -278,7 +315,7 @@ NBIMESetUserDictEntries(NSArray *entries)
 			    withIntermediateDirectories: YES attributes: nil error: NULL];
   BOOL ok = [text writeToFile: userdict_path() atomically: YES
 		     encoding: NSUTF8StringEncoding error: NULL];
-  NBIMEEngineRequest(@"anthy", @"USERDICT");
+  NBIMEEngineRequest(@"mozc", @"USERDICT");
   NBIMEEngineRequest(@"azookey", @"USERDICT");
   return ok;
 }

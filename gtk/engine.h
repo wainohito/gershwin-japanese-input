@@ -16,6 +16,9 @@ void seg_free(Seg *s);
 const char *seg_text(Seg *s);
 int seg_find(Seg *s, const char *text);	/* -1: not there */
 
+/* The engine to use for the Engine setting (NULL: not set). */
+const char *engine_choice(const char *saved);
+
 /* SEGMENT: a GPtrArray of Seg (free with g_ptr_array_unref), or NULL. */
 GPtrArray *engine_segments(const char *engine, const char *kana,
 			   const char *context, int first_length);
