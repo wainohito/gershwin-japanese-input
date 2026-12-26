@@ -31,8 +31,21 @@ int main(int argc, char **argv)
 	[[rep representationUsingType: NSPNGFileType properties: nil]
 	  writeToFile: [NSString stringWithFormat: @"%s-%d.png", argv[2], i] atomically: YES];
       }
+    /* The windows of its own, to OUTPREFIX-NAME.png. */
+    NSString *shows[] = { @"showDictionary:", @"showApps:", @"showKeys:" };
+    NSString *names[] = { @"_dictPanel", @"_appsPanel", @"_keysPanel" };
+    for (int i = 0; i < 3; i++)
+      {
+	[pane performSelector: NSSelectorFromString(shows[i]) withObject: nil];
+	NSView *c = [[pane valueForKey: names[i]] contentView];
+	[c display];
+	NSBitmapImageRep *rep = [c bitmapImageRepForCachingDisplayInRect: [c bounds]];
+	[c cacheDisplayInRect: [c bounds] toBitmapImageRep: rep];
+	[[rep representationUsingType: NSPNGFileType properties: nil]
+	  writeToFile: [NSString stringWithFormat: @"%s%@.png", argv[2], names[i]] atomically: YES];
+      }
     [pane willUnselect];
-    printf("label: %s\n", [[[b infoDictionary] objectForKey: @"NSPrefPaneIconLabel"] UTF8String]);
+    printf("label: %s\n", [[[b localizedInfoDictionary] objectForKey: @"NSPrefPaneIconLabel"] UTF8String]);
   }
   return 0;
 }

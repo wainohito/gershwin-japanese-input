@@ -291,7 +291,7 @@ tmp_path(NSString *name)
 
 - (NSMenu *) menu
 {
-  NSMenu *menu = [[NSMenu alloc] initWithTitle: @"日本語入力"];
+  NSMenu *menu = [[NSMenu alloc] initWithTitle: NBIMEString(@"Japanese Input")];
   [menu setAutoenablesItems: NO];
   BOOL client = [self _haveClient];
   NSMenuItem *item;
@@ -299,47 +299,47 @@ tmp_path(NSString *name)
   /* The mode, for the application in front (Kotoeri's terms). */
   NSString *toggle = [NBIMESetting(@"ToggleKey") isEqual: @"none"] ? nil
     : NBIMECurrentToggleKeyName();
-  item = [self _add: menu title: @"ひらがな" action: client ? @selector(chooseJapanese:) : NULL];
+  item = [self _add: menu title: NBIMEString(@"Hiragana") action: client ? @selector(chooseJapanese:) : NULL];
   [item setState: (client && _enabled) ? NSOnState : NSOffState];
-  item = [self _add: menu title: @"英字" action: client ? @selector(chooseDirect:) : NULL];
+  item = [self _add: menu title: NBIMEString(@"English") action: client ? @selector(chooseDirect:) : NULL];
   [item setState: (client && !_enabled) ? NSOnState : NSOffState];
   if (!client)
-    [self _add: menu title: @"（このアプリケーションでは日本語入力を使えません）" action: NULL];
+    [self _add: menu title: NBIMEString(@"(No Japanese input in this application)") action: NULL];
   else if (toggle != nil)
-    [self _add: menu title: [NSString stringWithFormat: @"切り替え: %@、または ⌘ 単独押し", toggle]
+    [self _add: menu title: [NSString stringWithFormat: NBIMEString(@"Switch: %@, or tap Command"), toggle]
 	action: NULL];
 
   /* The engine. */
   [menu addItem: [NSMenuItem separatorItem]];
-  [self _add: menu title: @"変換エンジン" action: NULL];
+  [self _add: menu title: NBIMEString(@"Conversion Engine") action: NULL];
   NSString *engine = NBIMESetting(@"Engine");
   BOOL azookey = [engine isEqual: @"azookey"];
   BOOL mozcUp = NBIMEEngineRequest(@"mozc", @"PING") != nil;
   NSString *zenzai = NBIMEZenzaiState();
   if (NBIMEEngineInstalled(@"mozc"))
     {
-      item = [self _add: menu title: mozcUp ? @"Mozc（標準）" : @"Mozc（標準）— 停止中"
+      item = [self _add: menu title: mozcUp ? NBIMEString(@"Mozc (standard)") : NBIMEString(@"Mozc (standard) - stopped")
 		 action: @selector(chooseEngine:)];
       [item setRepresentedObject: @"mozc"];
       [item setState: azookey ? NSOffState : NSOnState];
     }
   if (NBIMEEngineInstalled(@"azookey"))
     {
-      item = [self _add: menu title: zenzai ? @"azooKey（賢さ優先）" : @"azooKey（賢さ優先）— 停止中"
+      item = [self _add: menu title: zenzai ? NBIMEString(@"azooKey (smarter)") : NBIMEString(@"azooKey (smarter) - stopped")
 		 action: @selector(chooseEngine:)];
       [item setRepresentedObject: @"azookey"];
       [item setState: azookey ? NSOnState : NSOffState];
       BOOL hasModel = zenzai != nil && ![zenzai isEqual: @"none"];
-      item = [self _add: menu title: @"    Zenzai（AI で文脈を考慮）"
+      item = [self _add: menu title: NBIMEString(@"    Zenzai (uses context)")
 		 action: (hasModel && azookey) ? @selector(toggleZenzai:) : NULL];
       [item setState: [zenzai isEqual: @"on"] ? NSOnState : NSOffState];
     }
 
   [menu addItem: [NSMenuItem separatorItem]];
-  [self _add: menu title: (azookey ? zenzai != nil : mozcUp) ? @"変換サーバを再起動" : @"変換サーバを起動"
+  [self _add: menu title: (azookey ? zenzai != nil : mozcUp) ? NBIMEString(@"Restart Servers") : NBIMEString(@"Start Servers")
       action: @selector(restartServers:)];
   if ([self _settingsPane] != nil)
-    [self _add: menu title: @"日本語入力環境設定を開く…" action: @selector(openSettings:)];
+    [self _add: menu title: NBIMEString(@"Open Japanese Input Preferences…") action: @selector(openSettings:)];
   return menu;
 }
 

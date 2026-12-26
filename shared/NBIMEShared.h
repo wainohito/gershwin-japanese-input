@@ -23,6 +23,11 @@
                                 every app (NBIMEDefaultExcludedApps) */
 extern NSString * const NBIMEDomain;
 
+/* The text on screen, from this bundle's Localizable.strings (the menu and
+   the pane run inside Menu and System Preferences, so not the main
+   bundle's). Shared.m names the bundle with NBIME_BUNDLE. */
+NSString *NBIMEString(NSString *key);
+
 /* Apps the IME stays out of by default: the Dock (its own extra shows the
    state of the app in front, which the Dock is not), the desktop, and
    Terminal (its view reads keys itself, past the input manager). */

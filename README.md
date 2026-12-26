@@ -37,7 +37,7 @@ server-azookey/build.sh              # azooKey も使うときだけ。Swift 6 �
 ./install.sh
 ```
 
-install.sh は、Mozc のサーバを FreeBSD の ja-mozc-server パッケージからダウンロードして（約 14 MB）、入れます。GTK 3 があれば、GTK アプリ用のモジュールも入れます。
+install.sh は、Mozc のサーバを FreeBSD の ja-mozc-server パッケージからダウンロードして（約 14 MB。なくなっていれば、このリポジトリのリリースにある同じファイルから）、入れます。GTK 3 があれば、GTK アプリ用のモジュールも入れます。
 
 GNUstep のアプリの分だけを全ユーザ用に入れることもできます（GTK アプリ用と azooKey は入りません）。Gershwin の Build でこのフォルダの GNUmakefile を開いても同じです。
 
@@ -154,7 +154,8 @@ server-azookey/build.sh       # only for azooKey too; see "The azooKey server" b
 ./install.sh
 ```
 
-It downloads Mozc's server (14 MB) from FreeBSD's ja-mozc-server package.
+It downloads Mozc's server (14 MB) from FreeBSD's ja-mozc-server package,
+or the same file from this repository's releases when FreeBSD's is gone.
 
 | What | Where |
 |---|---|
@@ -175,7 +176,7 @@ gmake && sudo -E gmake install
 
 This puts the bundle in /Local/Library/Bundles and Mozc in
 /Local/Library/NBIME, next to the menu and the pane. Each user then turns
-it on in System Preferences > Japanese Input ("日本語入力を使う"), which adds
+it on in System Preferences > Japanese Input ("Use Japanese input"), which adds
 the bundle to their GSAppKitUserBundles.
 
 The servers used are those in the first of ~/Library/NBIME, /Local/Library/NBIME and
@@ -274,6 +275,14 @@ in ~/Library/NBIME/mozc, and turns each request into the keys of a Mozc
 session. Mozc keeps no history: learning is the IME's (above).
 get-mozc.sh takes mozc_server from FreeBSD's ja-mozc-server package
 (amd64 and arm64), checked by its SHA-256; it runs on NextBSD as it is.
+FreeBSD removes a package when a newer build comes, so unmodified copies
+are in the release mozc-VERSION here.
+
+### Languages
+
+The menu and the pane are in English and Japanese: Localizable.strings in
+their English.lproj and Japanese.lproj, and InfoPlist.strings for the
+pane's name.
 
 Engine is mozc unless azookey is chosen, and an engine that isn't
 installed gives way to the one that is.

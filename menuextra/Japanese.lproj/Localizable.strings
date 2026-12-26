@@ -1,0 +1,15 @@
+"Japanese Input" = "日本語入力";
+"Hiragana" = "ひらがな";
+"English" = "英字";
+"(No Japanese input in this application)" = "（このアプリケーションでは日本語入力を使えません）";
+"Switch: %@, or tap Command" = "切り替え: %@、または ⌘ 単独押し";
+"Conversion Engine" = "変換エンジン";
+"Mozc (standard)" = "Mozc（標準）";
+"Mozc (standard) - stopped" = "Mozc（標準）— 停止中";
+"azooKey (smarter)" = "azooKey（賢さ優先）";
+"azooKey (smarter) - stopped" = "azooKey（賢さ優先）— 停止中";
+"    Zenzai (uses context)" = "    Zenzai（AI で文脈を考慮）";
+"Restart Servers" = "変換サーバを再起動";
+"Start Servers" = "変換サーバを起動";
+"Open Japanese Input Preferences…" = "日本語入力環境設定を開く…";
+"none" = "なし";

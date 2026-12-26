@@ -1,11 +1,11 @@
-/* Japanese is written as \U escapes: the build reads this file as Latin-1. */
+/* The names shown are in InfoPlist.strings too, by language. */
 {
     CFBundleName = "JapaneseInput";
-    CFBundleDisplayName = "\U65E5\U672C\U8A9E\U5165\U529B";
+    CFBundleDisplayName = "Japanese Input";
     CFBundleIdentifier = "org.nextbsd.JapaneseInput.prefpane";
     CFBundleVersion = "1.0";
     NSPrincipalClass = "JapaneseInputPane";
     NSPrefPaneIconFile = "JapaneseInput.png";
-    NSPrefPaneIconLabel = "\U65E5\U672C\U8A9E\U5165\U529B";
-    ApplicationDescription = "\U65E5\U672C\U8A9E\U5165\U529B\U306E\U5909\U63DB\U30A8\U30F3\U30B8\U30F3\U3001\U5165\U529B\U3001\U8F9E\U66F8\U3068\U5B66\U7FD2";
+    NSPrefPaneIconLabel = "Japanese Input";
+    ApplicationDescription = "Conversion engine, typing, dictionary and learning for Japanese input";
 }

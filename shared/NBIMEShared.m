@@ -15,6 +15,16 @@ NSString * const NBIMEDockExtraIdentifier = @"org.nextbsd.dockextra.nbime";
 NSString * const NBIMEDockSetExtraHidden = @"org.nextbsd.Dock.SetExtraHidden";
 NSString * const NBIMEDockExtrasChanged = @"org.nextbsd.Dock.ExtrasChanged";
 
+#ifndef NBIME_BUNDLE
+#define NBIME_BUNDLE [NSBundle mainBundle]
+#endif
+
+NSString *
+NBIMEString(NSString *key)
+{
+  return [NBIME_BUNDLE localizedStringForKey: key value: @"" table: nil];
+}
+
 NSString *
 NBIMEPunctuationComma(NSInteger style)
 {
@@ -347,7 +357,7 @@ NBIMEToggleKeyName(NSString *key)
   if ([key isEqual: @"alt-grave"])
     return @"Alt+`";
   if ([key isEqual: @"none"])
-    return @"なし";
+    return NBIMEString(@"none");
   return @"Ctrl+Space";
 }
 

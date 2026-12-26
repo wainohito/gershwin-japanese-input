@@ -154,7 +154,7 @@ set_input_method_on(BOOL on)
   CGFloat top = JITopMargin + 40;
   _tabs = [[NSTabView alloc] initWithFrame:
 	     NSMakeRect(JIMargin - 4, top, w + 8, JIPaneHeight - top - JIBottomMargin)];
-  NSArray *titles = [NSArray arrayWithObjects: @"変換", @"入力", @"辞書と学習", nil];
+  NSArray *titles = [NSArray arrayWithObjects: NBIMEString(@"Conversion"), NBIMEString(@"Typing"), NBIMEString(@"Dictionary"), nil];
   for (NSString *t in titles)
     {
       NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier: t];
@@ -196,19 +196,19 @@ set_input_method_on(BOOL on)
 
 - (NSString *) _mozcState
 {
-  return NBIMEEngineRequest(@"mozc", @"PING") ? @"動作中" : @"停止中";
+  return NBIMEEngineRequest(@"mozc", @"PING") ? NBIMEString(@"running") : NBIMEString(@"stopped");
 }
 
 - (NSString *) _azookeyState
 {
   NSString *z = NBIMEZenzaiState();
   if (z == nil)
-    return @"停止中";
+    return NBIMEString(@"stopped");
   if ([z isEqualToString: @"on"])
-    return @"動作中（Zenzai オン）";
+    return NBIMEString(@"running (Zenzai on)");
   if ([z isEqualToString: @"off"])
-    return @"動作中（Zenzai オフ）";
-  return @"動作中（Zenzai なし）";
+    return NBIMEString(@"running (Zenzai off)");
+  return NBIMEString(@"running (no Zenzai)");
 }
 
 static BOOL
@@ -234,8 +234,8 @@ model_installed(NSString *model)
 - (void) _rebuild
 {
   [_note setStringValue: [NBIMESetting(@"ToggleKey") isEqual: @"none"]
-    ? @"左右の ⌘ キーだけを押すか、メニューバーの入力メニュー（「あ」「A」）で、ひらがなと英字を切り替えます。"
-    : [NSString stringWithFormat: @"%@、左右の ⌘ キーだけを押す、またはメニューバーの入力メニュー（「あ」「A」）で、ひらがなと英字を切り替えます。",
+    ? NBIMEString(@"Tap the left or right Command key, or use the input menu (あ or A) in the menu bar, to switch between hiragana and English.")
+    : [NSString stringWithFormat: NBIMEString(@"Press %@, tap the left or right Command key, or use the input menu (あ or A) in the menu bar, to switch between hiragana and English."),
 		NBIMECurrentToggleKeyName()]];
   NSRect content = [_tabs contentRect];
   CGFloat width = NSWidth(content) - 2 * JITabInset;
@@ -300,15 +300,15 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
   CGFloat y = 0, x2 = JIIndent;
 
   [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSSwitchButton
-	   title: @"日本語入力を使う" state: input_method_on()
+	   title: NBIMEString(@"Use Japanese input") state: input_method_on()
 	  action: @selector(toggleInputMethod:) in: v]
     setEnabled: input_method_path() != nil];
   y += JILine;
-  y += add_note(v, x2, y, width - x2, @"次に開くアプリケーションから変わります。") + JIRowGap;
+  y += add_note(v, x2, y, width - x2, NBIMEString(@"Applications follow when they next start.")) + JIRowGap;
 
   if (!NBIMEEnginesInstalled())
     {
-      y += add_note(v, 0, y, width, @"変換エンジンが入っていません。入れ方は README にあります。");
+      y += add_note(v, 0, y, width, NBIMEString(@"No conversion engine is installed. The README tells how to install one."));
       [v setFrameSize: NSMakeSize(width, y)];
       return v;
     }
@@ -316,24 +316,24 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
   BOOL haveAzooKey = NBIMEEngineInstalled(@"azookey");
 
   [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
-	   title: @"Mozc（標準）" state: !azookey action: @selector(chooseMozc:) in: v]
+	   title: NBIMEString(@"Mozc (standard)") state: !azookey action: @selector(chooseMozc:) in: v]
     setEnabled: haveMozc];
   y += JILine;
-  y += add_note(v, x2, y, width - x2, haveMozc ? @"速くて軽い、標準のエンジンです。"
-		: @"入っていません。入れ方は README にあります。") + 6;
+  y += add_note(v, x2, y, width - x2, haveMozc ? NBIMEString(@"Fast and light.")
+		: NBIMEString(@"Not installed. The README tells how to install it.")) + 6;
 
   [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSRadioButton
-	   title: @"azooKey（賢さ優先）" state: azookey action: @selector(chooseAzooKey:) in: v]
+	   title: NBIMEString(@"azooKey (smarter)") state: azookey action: @selector(chooseAzooKey:) in: v]
     setEnabled: haveAzooKey];
   y += JILine;
   if (!haveAzooKey)
     y += add_note(v, x2, y, width - x2,
-		  @"入っていません。入れ方は README にあります。") + JIRowGap + 4;
+		  NBIMEString(@"Not installed. The README tells how to install it.")) + JIRowGap + 4;
   else
     {
-      y += add_note(v, x2, y, width - x2, @"文脈を見て変換します。メモリを多めに使います。") + 6;
+      y += add_note(v, x2, y, width - x2, NBIMEString(@"Converts by context. Uses more memory.")) + 6;
       [[self _button: NSMakeRect(x2, y, width - x2, JISwitchHeight) type: NSSwitchButton
-	      title: @"Zenzai（AI で文脈を考慮して変換を補正）" state: zenzai
+	      title: NBIMEString(@"Zenzai (a neural model corrects by context)") state: zenzai
 	     action: @selector(toggleZenzai:) in: v]
 	setEnabled: azookey];
       y += JILine + 4;
@@ -345,15 +345,15 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       for (int i = 0; i < 2; i++)
 	{
 	  NSString *m = JIModels[i];
-	  NSString *t = [m isEqualToString: @"small"] ? @"small（高精度・約 70 MB）"
-						      : @"xsmall（軽量・約 20 MB）";
+	  NSString *t = [m isEqualToString: @"small"] ? NBIMEString(@"small (accurate, 70 MB)")
+						      : NBIMEString(@"xsmall (light, 20 MB)");
 	  if (!model_installed(m))
-	    t = [t stringByAppendingString: @" — 未インストール"];
+	    t = [t stringByAppendingString: NBIMEString(@" - not installed")];
 	  if ([m isEqualToString: model])
 	    selected = i;
 	  [titles addObject: t];
 	}
-      [v addSubview: JILabel(NSMakeRect(x2 + 20, y + 3, 110, 20), @"モデル:", nil)];
+      [v addSubview: JILabel(NSMakeRect(x2 + 20, y + 3, 110, 20), NBIMEString(@"Model:"), nil)];
       NSPopUpButton *p = [self _popup: NSMakeRect(x2 + 130, y, JIPopupWidth, JIButtonHeight)
 				items: titles selected: selected
 			       action: @selector(chooseModel:) in: v];
@@ -366,7 +366,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 			 [NSString stringWithFormat: @"Mozc: %@", [self _mozcState]],
 			 JISmallFont())];
   [self _button: NSMakeRect(width - JIButtonWidth, y + 4, JIButtonWidth, JIButtonHeight)
-	   type: NSMomentaryPushInButton title: @"再起動" state: NO
+	   type: NSMomentaryPushInButton title: NBIMEString(@"Restart") state: NO
 	 action: @selector(restartServers:) in: v];
   y += 18;
   if (haveAzooKey)
@@ -389,22 +389,22 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
   for (NSInteger i = 0; i < NBIMEPunctuationCount; i++)
     [styles addObject: [NSString stringWithFormat: @"%@  %@",
 				 NBIMEPunctuationComma(i), NBIMEPunctuationPeriod(i)]];
-  [v addSubview: JIRowLabel(y, @"句読点:")];
+  [v addSubview: JIRowLabel(y, NBIMEString(@"Punctuation:"))];
   [self _popup: NSMakeRect(x, y, 120, JIButtonHeight) items: styles
       selected: [[s objectForKey: @"Punctuation"] integerValue]
 	action: @selector(choosePunctuation:) in: v];
   y += JIButtonHeight + JIRowGap;
 
-  [v addSubview: JIRowLabel(y, @"スペース:")];
+  [v addSubview: JIRowLabel(y, NBIMEString(@"Space:"))];
   [self _popup: NSMakeRect(x, y, 120, JIButtonHeight)
-	 items: [NSArray arrayWithObjects: @"全角", @"半角", nil]
+	 items: [NSArray arrayWithObjects: NBIMEString(@"Full width"), NBIMEString(@"Half width"), nil]
       selected: [[s objectForKey: @"FullWidthSpace"] boolValue] ? 0 : 1
 	action: @selector(chooseSpace:) in: v];
   [v addSubview: JILabel(NSMakeRect(x + 128, y + 4, width - x - 128, 16),
-			 @"Shift+Space でもう一方", JISmallFont())];
+			 NBIMEString(@"Shift+Space: the other"), JISmallFont())];
   y += JIButtonHeight + JIRowGap;
 
-  [v addSubview: JIRowLabel(y, @"切り替えキー:")];
+  [v addSubview: JIRowLabel(y, NBIMEString(@"Switch with:"))];
   NSMutableArray *names = [NSMutableArray array];
   for (NSString *k in NBIMEToggleKeys())
     [names addObject: NBIMEToggleKeyName(k)];
@@ -415,18 +415,18 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
   y += JIButtonHeight + JIRowGap + 4;
 
   [self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSSwitchButton
-	  title: @"新しく開いたアプリケーションをひらがな入力で始める"
+	  title: NBIMEString(@"Start new applications in hiragana")
 	  state: [[s objectForKey: @"StartInJapanese"] boolValue]
 	 action: @selector(toggleStartInJapanese:) in: v];
   y += JISwitchHeight;
 
   [self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSSwitchButton
-	  title: @"左の ⌘ だけを押すと英字、右の ⌘ だけを押すとひらがな"
+	  title: NBIMEString(@"Left Command alone: English, right Command alone: hiragana")
 	  state: [[s objectForKey: @"CommandTap"] boolValue]
 	 action: @selector(toggleCommandTap:) in: v];
   y += JISwitchHeight + JIRowGap + 8;
   [self _button: NSMakeRect(0, y, 160, JIButtonHeight) type: NSMomentaryPushInButton
-	  title: @"キー操作の一覧…" state: NO action: @selector(showKeys:) in: v];
+	  title: NBIMEString(@"Keys…") state: NO action: @selector(showKeys:) in: v];
   y += JIButtonHeight;
 
   [v setFrameSize: NSMakeSize(width, y)];
@@ -437,30 +437,30 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 {
   JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
   [self _button: NSMakeRect(0, 0, width, JISwitchHeight) type: NSSwitchButton
-	  title: @"変換を学習する"
+	  title: NBIMEString(@"Learn from conversions")
 	  state: [NBIMESetting(@"Learning") boolValue]
 	 action: @selector(toggleLearning:) in: v];
   CGFloat y = JILine;
   y += add_note(v, JIIndent, y, width - JIIndent,
-		@"選んだ候補を覚えて、次から先に出します（どのアプリケーションでも共通）。");
+		NBIMEString(@"Candidates you choose come first the next time, in every application."));
   y += 8;
   [self _button: NSMakeRect(0, y, 130, JIButtonHeight) type: NSMomentaryPushInButton
-	  title: @"単語登録…" state: NO action: @selector(showDictionary:) in: v];
+	  title: NBIMEString(@"Word List…") state: NO action: @selector(showDictionary:) in: v];
   [self _button: NSMakeRect(140, y, 130, JIButtonHeight) type: NSMomentaryPushInButton
-	  title: @"学習をリセット…" state: NO action: @selector(resetLearning:) in: v];
+	  title: NBIMEString(@"Reset Learning…") state: NO action: @selector(resetLearning:) in: v];
   [v addSubview: JILabel(NSMakeRect(280, y + 4, width - 280, 16),
-			 [NSString stringWithFormat: @"登録 %lu 語",
+			 [NSString stringWithFormat: NBIMEString(@"Words: %lu"),
 				   (unsigned long)[NBIMEUserDictEntries() count]],
 			 JISmallFont())];
   y += JIButtonHeight + JIRowGap + 16;
-  [v addSubview: JILabel(NSMakeRect(0, y, width, 18), @"日本語入力を使わないアプリケーション:", nil)];
+  [v addSubview: JILabel(NSMakeRect(0, y, width, 18), NBIMEString(@"Applications without Japanese input:"), nil)];
   y += 22;
   NSArray *apps = NBIMESetting(@"ExcludedApps");
   [v addSubview: JILabel(NSMakeRect(JIIndent, y, width - JIIndent, 16),
-			 [apps count] ? [apps componentsJoinedByString: @"、"] : @"なし", JISmallFont())];
+			 [apps count] ? [apps componentsJoinedByString: NBIMEString(@", ")] : NBIMEString(@"none"), JISmallFont())];
   y += 20;
   [self _button: NSMakeRect(0, y, 130, JIButtonHeight) type: NSMomentaryPushInButton
-	  title: @"編集…" state: NO action: @selector(showApps:) in: v];
+	  title: NBIMEString(@"Edit…") state: NO action: @selector(showApps:) in: v];
   y += JIButtonHeight;
   [v setFrameSize: NSMakeSize(width, y)];
   return v;
@@ -470,19 +470,19 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 - (NSView *) _keysSection: (CGFloat)width
 {
   static const char *keys[] = {
-    "", "ひらがな / 英字",		/* the toggle key, as set */
-    "Space", "変換・次の候補（2 回目で候補一覧）",
-    "Shift+Space, ↑", "前の候補",
-    "← →", "文節を移動",
-    "Shift+← →", "文節を縮める・伸ばす",
-    "1–9", "候補一覧から選ぶ",
-    "Return", "確定",
-    "Esc, BackSpace", "読みに戻す（Esc は一覧を閉じる）",
-    "F6 / Ctrl+U", "ひらがな",
-    "F7 / Ctrl+I", "カタカナ",
-    "F8 / Ctrl+O", "半角カタカナ",
-    "F9 / Ctrl+P", "全角英数（押すたびに大文字・先頭大文字）",
-    "F10 / Ctrl+T", "半角英数（同上）",
+    "", "Hiragana / English",		/* the toggle key, as set */
+    "Space", "Convert, next candidate (twice: the list)",
+    "Shift+Space, ↑", "Previous candidate",
+    "← →", "Move between segments",
+    "Shift+← →", "Shrink or grow the segment",
+    "1–9", "Choose from the list",
+    "Return", "Commit",
+    "Esc, BackSpace", "Back to the reading (Esc closes the list)",
+    "F6 / Ctrl+U", "Hiragana",
+    "F7 / Ctrl+I", "Katakana",
+    "F8 / Ctrl+O", "Half-width katakana",
+    "F9 / Ctrl+P", "Full-width letters (again: UPPER, Capital)",
+    "F10 / Ctrl+T", "Half-width letters (the same)",
     NULL
   };
   JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
@@ -493,7 +493,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 			       : NBIMECurrentToggleKeyName();
       [v addSubview: JILabel(NSMakeRect(0, y, kw, 17), k, JISmallFont())];
       [v addSubview: JILabel(NSMakeRect(kw, y, width - kw, 17),
-			     [NSString stringWithUTF8String: keys[i + 1]], JISmallFont())];
+			     NBIMEString([NSString stringWithUTF8String: keys[i + 1]]), JISmallFont())];
       y += 17;
     }
   [v setFrameSize: NSMakeSize(width, y)];
@@ -537,8 +537,8 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
     return;
   if (!model_installed(model))
     {
-      NSRunAlertPanel(@"モデルがありません",
-		      @"%@/engines/azookey/models に v3.2-%@.gguf を置いてください。",
+      NSRunAlertPanel(NBIMEString(@"Model Not Found"),
+		      NBIMEString(@"Put v3.2-%2$@.gguf in %1$@/engines/azookey/models."),
 		      @"OK", nil, nil, NBIMEProgramDir(), model);
       [self _rebuild];
       return;
@@ -585,14 +585,23 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 
 - (void) resetLearning: (id)sender
 {
-  if (NSRunAlertPanel(@"学習をリセットしますか？",
-		      @"これまでに覚えた候補の選び方をすべて忘れます。登録した単語は残ります。",
-		      @"リセット", @"キャンセル", nil) != NSAlertDefaultReturn)
+  if (NSRunAlertPanel(NBIMEString(@"Reset Learning?"),
+		      NBIMEString(@"Every choice remembered so far is forgotten. Your own words stay."),
+		      NBIMEString(@"Reset"), NBIMEString(@"Cancel"), nil) != NSAlertDefaultReturn)
     return;
   NBIMEResetLearning();
 }
 
 /* ---- the user dictionary window ---- */
+
+/* A kind as shown; the file has NBIMEUserDictKinds()'s own names. */
+static NSString *
+kind_title(NSString *kind)
+{
+  NSUInteger i = [NBIMEUserDictKinds() indexOfObject: kind];
+  NSString * const titles[] = { @"Noun", @"Person", @"Place" };
+  return i < 3 ? NBIMEString(titles[i]) : kind;
+}
 
 - (void) _saveDictionary
 {
@@ -611,7 +620,8 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 {
   if (t == _appsTable)
     return [_apps objectAtIndex: row];
-  return [[_dictEntries objectAtIndex: row] objectForKey: [c identifier]];
+  id o = [[_dictEntries objectAtIndex: row] objectForKey: [c identifier]];
+  return [[c identifier] isEqual: @"Kind"] ? kind_title(o) : o;
 }
 
 - (void) addWord: (id)sender
@@ -627,7 +637,8 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
     }
   NSDictionary *e = [NSDictionary dictionaryWithObjectsAndKeys:
 				    reading, @"Reading", word, @"Word",
-				  [_dictKind titleOfSelectedItem], @"Kind", nil];
+				  [NBIMEUserDictKinds() objectAtIndex: [_dictKind indexOfSelectedItem]],
+				  @"Kind", nil];
   /* The same reading and word again: the new kind replaces it. */
   for (NSUInteger i = 0; i < [_dictEntries count]; i++)
     {
@@ -671,7 +682,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       [sv setBorderType: NSBezelBorder];
       _dictTable = [[NSTableView alloc] initWithFrame: [[sv contentView] bounds]];
       NSArray *ids = [NSArray arrayWithObjects: @"Reading", @"Word", @"Kind", nil];
-      NSArray *titles = [NSArray arrayWithObjects: @"よみ", @"単語", @"品詞", nil];
+      NSArray *titles = [NSArray arrayWithObjects: NBIMEString(@"Reading"), NBIMEString(@"Word"), NBIMEString(@"Kind"), nil];
       CGFloat widths[] = { 160, 170, 70 };
       for (NSUInteger i = 0; i < 3; i++)
 	{
@@ -687,31 +698,34 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       [v addSubview: sv];
 
       CGFloat y = h - m - 58;
-      [v addSubview: JILabel(NSMakeRect(m, y + 4, 40, 16), @"よみ", JISmallFont())];
-      _dictReading = [[NSTextField alloc] initWithFrame: NSMakeRect(m + 40, y, 140, 22)];
+      [v addSubview: JILabel(NSMakeRect(m, y + 4, 50, 16), NBIMEString(@"Reading"), JISmallFont())];
+      _dictReading = [[NSTextField alloc] initWithFrame: NSMakeRect(m + 50, y, 130, 22)];
       [v addSubview: _dictReading];
-      [v addSubview: JILabel(NSMakeRect(m + 190, y + 4, 40, 16), @"単語", JISmallFont())];
+      [v addSubview: JILabel(NSMakeRect(m + 190, y + 4, 40, 16), NBIMEString(@"Word"), JISmallFont())];
       _dictWord = [[NSTextField alloc] initWithFrame: NSMakeRect(m + 230, y, 130, 22)];
       [_dictWord setTarget: self];
       [_dictWord setAction: @selector(addWord:)];
       [v addSubview: _dictWord];
+      NSMutableArray *kinds = [NSMutableArray array];
+      for (NSString *k in NBIMEUserDictKinds())
+	[kinds addObject: kind_title(k)];
       _dictKind = [self _popup: NSMakeRect(m + 368, y, w - 2 * m - 368, 22)
-			 items: NBIMEUserDictKinds() selected: 0 action: NULL in: v];
+			 items: kinds selected: 0 action: NULL in: v];
       y += 32;
       [self _button: NSMakeRect(w - m - 100, y, 100, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"追加" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Add") state: NO
 	    action: @selector(addWord:) in: v];
       [self _button: NSMakeRect(w - m - 210, y, 100, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"削除" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Remove") state: NO
 	    action: @selector(removeWord:) in: v];
       [v addSubview: JILabel(NSMakeRect(m, y + 4, w - 2 * m - 220, 16),
-			     @"よみはひらがなで入力します。", JISmallFont())];
+			     NBIMEString(@"Type the reading in hiragana."), JISmallFont())];
 
       _dictPanel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, w, h)
 					      styleMask: NSTitledWindowMask | NSClosableWindowMask
 								 | NSUtilityWindowMask
 						backing: NSBackingStoreBuffered defer: NO];
-      [_dictPanel setTitle: @"単語登録"];
+      [_dictPanel setTitle: NBIMEString(@"Word List")];
       [_dictPanel setReleasedWhenClosed: NO];
       [_dictPanel setContentView: v];
       NSRect f = [[[self mainView] window] frame];
@@ -795,9 +809,9 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, w, h)];
       CGFloat y = m;
       y += add_note(v, m, y, w - 2 * m,
-		    @"ここに挙げたアプリケーションでは日本語入力を使いません。");
+		    NBIMEString(@"Japanese input stays out of the applications listed here."));
       y += add_note(v, m, y, w - 2 * m,
-		    @"名前はプロセス名です。アプリケーションを起動し直すと反映されます。");
+		    NBIMEString(@"Names are process names. Applications follow at their next start."));
       y += 6;
       NSScrollView *sv = [[NSScrollView alloc]
 			   initWithFrame: NSMakeRect(m, y, w - 2 * m, h - y - m - 70)];
@@ -805,7 +819,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       [sv setBorderType: NSBezelBorder];
       _appsTable = [[NSTableView alloc] initWithFrame: [[sv contentView] bounds]];
       NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier: @"App"];
-      [[c headerCell] setStringValue: @"アプリケーション"];
+      [[c headerCell] setStringValue: NBIMEString(@"Application")];
       [c setWidth: w - 2 * m - 20];
       [c setEditable: NO];
       [_appsTable addTableColumn: c];
@@ -819,24 +833,24 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
       [_appName setAction: @selector(addApp:)];
       [v addSubview: _appName];
       [self _button: NSMakeRect(w - m - 100, y, 100, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"追加" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Add") state: NO
 	    action: @selector(addApp:) in: v];
       y += 32;
       [self _button: NSMakeRect(m, y, 120, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"アプリケーションを選ぶ…" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Choose…") state: NO
 	    action: @selector(chooseApp:) in: v];
       [self _button: NSMakeRect(m + 128, y, 120, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"初期設定に戻す" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Restore Defaults") state: NO
 	    action: @selector(defaultApps:) in: v];
       [self _button: NSMakeRect(w - m - 100, y, 100, JIButtonHeight)
-	      type: NSMomentaryPushInButton title: @"削除" state: NO
+	      type: NSMomentaryPushInButton title: NBIMEString(@"Remove") state: NO
 	    action: @selector(removeApp:) in: v];
 
       _appsPanel = [[NSPanel alloc] initWithContentRect: NSMakeRect(0, 0, w, h)
 					      styleMask: NSTitledWindowMask | NSClosableWindowMask
 								 | NSUtilityWindowMask
 						backing: NSBackingStoreBuffered defer: NO];
-      [_appsPanel setTitle: @"日本語入力を使わないアプリケーション"];
+      [_appsPanel setTitle: NBIMEString(@"Applications Without Japanese Input")];
       [_appsPanel setReleasedWhenClosed: NO];
       [_appsPanel setContentView: v];
       NSRect f = [[[self mainView] window] frame];
@@ -869,7 +883,7 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 								 | NSUtilityWindowMask
 						backing: NSBackingStoreBuffered
 						  defer: NO];
-      [_keysPanel setTitle: @"キー操作"];
+      [_keysPanel setTitle: NBIMEString(@"Keys")];
       [_keysPanel setReleasedWhenClosed: NO];
       [_keysPanel setContentView: v];
       NSRect f = [[[self mainView] window] frame];

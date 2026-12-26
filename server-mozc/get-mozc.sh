@@ -4,9 +4,10 @@
 # (japanese/mozc-server). It runs on NextBSD as it is.
 #
 # The package is downloaded, or the file PACKAGE is taken; either way it
-# must be the one named here. FreeBSD keeps only its newest build, so when
-# the download is gone: update VER and the sums (check the new package
-# with pkg and FreeBSD's fingerprints first), or give a saved PACKAGE.
+# must be the one named here. FreeBSD keeps only its newest build, so the
+# same files are in this repository's release mozc-VER, for when FreeBSD's
+# is gone. To update: change VER and the sums (check the new packages with
+# pkg and FreeBSD's fingerprints first) and make a release of them.
 set -e
 cd "$(dirname "$0")"
 arch=${1:-$(uname -m)}
@@ -22,7 +23,15 @@ file=$2
 if [ -z "$file" ]; then
 	file=ja-mozc-server-$VER-$arch.pkg
 	[ -f "$file" ] || {
-		fetch -o "$file.part" "https://pkg.freebsd.org/FreeBSD:15:$arch/latest/All/ja-mozc-server-$VER.pkg"
+		for url in \
+		    "${MOZC_URL:-https://pkg.freebsd.org/FreeBSD:15:$arch/latest/All/ja-mozc-server-$VER.pkg}" \
+		    "https://github.com/wainohito/gershwin-japanese-input/releases/download/mozc-$VER/$file"; do
+			rm -f "$file.part"
+			fetch -o "$file.part" "$url" || continue
+			[ "$(sha256 -q "$file.part")" = "$SUM" ] && break
+			echo "$url is not the package expected" >&2
+		done
+		[ -f "$file.part" ] || { echo "cannot download ja-mozc-server $VER" >&2; exit 1; }
 		mv "$file.part" "$file"
 	}
 fi
