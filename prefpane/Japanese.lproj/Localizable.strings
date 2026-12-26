@@ -56,7 +56,7 @@
 "Japanese input stays out of the applications listed here." = "ここに挙げたアプリケーションでは日本語入力を使いません。";
 "Names are process names. Applications follow at their next start." = "名前はプロセス名です。アプリケーションを起動し直すと反映されます。";
 "Application" = "アプリケーション";
-"Choose…" = "アプリケーションを選ぶ…";
+"Choose…" = "選択…";
 "Restore Defaults" = "初期設定に戻す";
 "Applications Without Japanese Input" = "日本語入力を使わないアプリケーション";
 "Keys" = "キー操作";

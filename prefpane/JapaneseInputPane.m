@@ -674,7 +674,7 @@ kind_title(NSString *kind)
   _dictEntries = [NSMutableArray arrayWithArray: NBIMEUserDictEntries()];
   if (_dictPanel == nil)
     {
-      CGFloat w = 460, h = 360, m = 16;
+      CGFloat w = 500, h = 360, m = 16;
       JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, w, h)];
       NSScrollView *sv = [[NSScrollView alloc]
 			   initWithFrame: NSMakeRect(m, m, w - 2 * m, h - 2 * m - 70)];
@@ -683,7 +683,7 @@ kind_title(NSString *kind)
       _dictTable = [[NSTableView alloc] initWithFrame: [[sv contentView] bounds]];
       NSArray *ids = [NSArray arrayWithObjects: @"Reading", @"Word", @"Kind", nil];
       NSArray *titles = [NSArray arrayWithObjects: NBIMEString(@"Reading"), NBIMEString(@"Word"), NBIMEString(@"Kind"), nil];
-      CGFloat widths[] = { 160, 170, 70 };
+      CGFloat widths[] = { 170, 180, 90 };
       for (NSUInteger i = 0; i < 3; i++)
 	{
 	  NSTableColumn *c = [[NSTableColumn alloc] initWithIdentifier: [ids objectAtIndex: i]];
