@@ -25,7 +25,8 @@ extern NSString * const NBIMEDomain;
    state of the app in front, which the Dock is not), the desktop, and
    Terminal (its view reads keys itself, past the input manager). */
 NSArray *NBIMEDefaultExcludedApps(void);
-/* YES when this process is one of ExcludedApps. */
+/* YES when this process is one of ExcludedApps, or runs as root (the
+   login window). */
 BOOL NBIMEExcludedHere(void);
 
 /* Distributed notifications. */

@@ -367,6 +367,28 @@ run(gpointer data)
     clear();
   }
 
+  /* Japanese is on here. */
+  printf("-- password fields\n");
+  gtk_entry_set_visibility(GTK_ENTRY(entry), FALSE);
+  focus(entry);
+  type("nihongo");
+  tap(XK_space);
+  tap(XK_Return);
+  check("hidden text: as typed", "nihongo ");
+  gtk_entry_set_visibility(GTK_ENTRY(entry), TRUE);
+  gtk_entry_set_input_purpose(GTK_ENTRY(entry), GTK_INPUT_PURPOSE_PASSWORD);
+  type("nihongo");
+  tap(XK_space);
+  tap(XK_Return);
+  check("purpose password: as typed", "nihongo ");
+  gtk_entry_set_input_purpose(GTK_ENTRY(entry), GTK_INPUT_PURPOSE_PIN);
+  type("ka1");
+  check("purpose PIN: as typed", "ka1");
+  gtk_entry_set_input_purpose(GTK_ENTRY(entry), GTK_INPUT_PURPOSE_FREE_FORM);
+  type("ka");
+  tap(XK_Return);
+  check("an ordinary entry again: Japanese", "か");
+
   printf(failures ? "FAILED (%d failures)\n" : "PASSED (%d failures)\n", failures);
   gtk_main_quit();
   return G_SOURCE_REMOVE;

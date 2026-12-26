@@ -42,6 +42,8 @@ server-azookey/build.sh              # Swift 6 と azooKey の llama.cpp が必�
 
 install.sh は NSGlobalDomain の GSAppKitUserBundles に NBInputMethod.bundle を追加します。各アプリは、次に起動したときから日本語を入力できます。入力メニューを出すには、Menu をいったん終了します（gershwin-session がまた起動します）。
 
+パスワード欄では、日本語入力がオンでも、打った文字がそのまま入ります（変換も学習もしません）。前の版では変換されていたので、`git pull` のあと `./install.sh` で入れ直してください。日本語入力がオンのままパスワードを打ったことがあるときは、「日本語入力」パネルで学習をリセットしてください。
+
 GTK アプリで使うには、/System/Library/Preferences/ToolkitIntegration.plist にグループを一つ足します。Workspace と Terminal が、アプリを起動するときにこの環境変数を加えます。
 
 ```
@@ -124,6 +126,11 @@ back end, its menu bar and its System Preferences.
 | F8 / Ctrl+O | half-width katakana | ... half-width katakana |
 | F9 / Ctrl+P | full-width romaji (again: UPPER, Capital) | ... |
 | F10 / Ctrl+T | half-width romaji (again: UPPER, Capital) | ... |
+
+In a password field (NSSecureTextField; in GTK, an entry that hides its text
+or whose input purpose is a password or PIN) keys are typed as they are:
+nothing is composed, sent to an engine or learned. The input method also
+stays out of root's processes, such as the login window.
 
 F6-F10 never commit. The preedit is not undoable and does not mark the
 document edited; the commit is one ordinary insertText:.
@@ -222,6 +229,9 @@ gmake -C menuextra/test && menuextra/test/obj/menuextratest \
 gmake -C prefpane/test && prefpane/test/obj/panesnap \
     /Local/Library/Bundles/JapaneseInput.prefPane /tmp/pane
 ```
+
+Run nbimetest for one engine at a time: it changes the user's settings and
+learning while it runs, and puts them back at the end.
 
 Without a D-Bus session, GTK starts dbus-launch and the AT-SPI bus for
 itself, and they outlive the test: under FreeBSD's timeout(1), which waits

@@ -77,6 +77,9 @@ NBIMEDefaultExcludedApps(void)
 BOOL
 NBIMEExcludedHere(void)
 {
+  /* Not in root's processes, the login window among them. */
+  if (geteuid() == 0)
+    return YES;
   id list = NBIMESetting(@"ExcludedApps");
   NSString *me = [[NSProcessInfo processInfo] processName];
   if ([list isKindOfClass: [NSArray class]] && [list containsObject: me])

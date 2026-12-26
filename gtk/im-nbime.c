@@ -1031,6 +1031,22 @@ is_command_keyval(guint k)
 #define CMD_MASK (GDK_SUPER_MASK | GDK_META_MASK | GDK_MOD4_MASK)
 
 /* YES when the key was used. */
+/* A password or PIN field, by its input purpose or, where the application
+   gave none, by a GtkEntry that hides its text. Nothing typed there may be
+   shown, sent to an engine or learned. */
+static gboolean
+is_password_client(NBIMContext *c)
+{
+  GtkInputPurpose purpose = GTK_INPUT_PURPOSE_FREE_FORM;
+  g_object_get(c, "input-purpose", &purpose, NULL);
+  if (purpose == GTK_INPUT_PURPOSE_PASSWORD || purpose == GTK_INPUT_PURPOSE_PIN)
+    return TRUE;
+  gpointer w = NULL;
+  if (c->client_window != NULL && !gdk_window_is_destroyed(c->client_window))
+    gdk_window_get_user_data(c->client_window, &w);
+  return w != NULL && GTK_IS_ENTRY(w) && !gtk_entry_get_visibility(GTK_ENTRY(w));
+}
+
 static gboolean
 handle_key(NBIMContext *c, GdkEventKey *e, gunichar ch, gunichar t)
 {
@@ -1043,6 +1059,13 @@ handle_key(NBIMContext *c, GdkEventKey *e, gunichar ch, gunichar t)
     {
       set_enabled(c, !enabled);
       return TRUE;
+    }
+  if (is_password_client(c))
+    {
+      /* It became one while composing: what is composed is dropped. */
+      if (c->state != ST_IDLE)
+	cancel(c);
+      return FALSE;
     }
   if (!enabled)
     return FALSE;
@@ -1213,6 +1236,8 @@ static gboolean
 nbim_filter_keypress(GtkIMContext *ctx, GdkEventKey *e)
 {
   NBIMContext *c = NBIM_CONTEXT(ctx);
+  if (geteuid() == 0)			/* not in root's processes */
+    return gtk_im_context_filter_keypress(c->slave, e);
   load_settings();
   if (!enabled_set)
     {
