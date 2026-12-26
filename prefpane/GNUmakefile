@@ -2,10 +2,10 @@
 # gmake install puts it in /Local/Library/Bundles, where System
 # Preferences looks for panes.
 include $(GNUSTEP_MAKEFILES)/common.make
-GNUSTEP_INSTALLATION_DOMAIN = LOCAL
 
 BUNDLE_NAME = JapaneseInput
 BUNDLE_EXTENSION = .prefPane
+BUNDLE_INSTALL_DIR = $(GNUSTEP_LIBRARY)/Bundles
 JapaneseInput_PRINCIPAL_CLASS = JapaneseInputPane
 JapaneseInput_OBJC_FILES = JapaneseInputPane.m Shared.m
 JapaneseInput_RESOURCE_FILES = JapaneseInput.png

@@ -5,8 +5,8 @@
 #   /Local/Library/MenuExtras     JapaneseInput.gsmenuextra (the input menu)
 #   /Local/Library/Bundles        JapaneseInput.prefPane (System Preferences)
 #   /Local/Library/NBIME/lib      im-nbime.so (GTK 3 apps), when GTK 3 is there
-#   ~/Library/NBIME/bin           the engine servers and nbime-start.sh,
-#                                 when they were built here (see README)
+#   ~/Library/NBIME               Mozc and nbime-start.sh; azooKey too when
+#                                 it was built here (see README)
 # and enables the IME in every GNUstep app (NSGlobalDomain
 # GSAppKitUserBundles). The /Local parts use sudo when /Local/Library is
 # not writable.
@@ -19,11 +19,11 @@ SUDO=
 [ -w /Local/Library ] || SUDO="sudo -E"
 
 gmake -C frontend >/dev/null
-gmake -C frontend install >/dev/null
+gmake -C frontend install GNUSTEP_INSTALLATION_DOMAIN=USER >/dev/null
 echo "frontend: installed in ~/Library/Bundles"
 for d in menuextra prefpane; do
 	gmake -C $d >/dev/null
-	$SUDO gmake -C $d install >/dev/null
+	$SUDO gmake -C $d install GNUSTEP_INSTALLATION_DOMAIN=LOCAL >/dev/null
 	echo "$d: installed"
 done
 if pkg-config --exists gtk+-3.0 2>/dev/null; then
@@ -34,15 +34,11 @@ else
 	echo "gtk: skipped (no gtk+-3.0)"
 fi
 
-# The servers, when built here. Else those already in ~/Library/NBIME
-# stay, or a package's (/Local/Library/NBIME, /usr/local/lib/nbime) are used.
+# The servers: Mozc, and azooKey when it was built here (README).
 N=$HOME/Library/NBIME/bin
 P=server-azookey/.build/out/Products/Release-freebsd-x86_64
-if [ -x server-mozc/nbime-mozc ] && [ -x server-mozc/mozc/mozc_server ]; then
-	mkdir -p "$N" "$N/../engines"
-	install -m 755 server-mozc/nbime-mozc nbime-start.sh "$N/"
-	rm -rf "$N/../engines/mozc"
-	cp -R server-mozc/mozc "$N/../engines/mozc"
+if gmake -C server-mozc >/dev/null; then
+	gmake -C server-mozc install GNUSTEP_INSTALLATION_DOMAIN=USER >/dev/null
 	# anthy's server, before Mozc took its place.
 	rm -f "$N/nbime-anthy"
 	echo "Mozc: installed in $N"
@@ -58,12 +54,8 @@ if [ -x server-mozc/nbime-mozc ] && [ -x server-mozc/mozc/mozc_server ]; then
 		echo "azooKey: not built here; the one in $N stays"
 	fi
 	sh "$N/nbime-start.sh" restart
-elif [ -x "$N/nbime-start.sh" ]; then
-	echo "servers: not built here; those in $N stay"
-elif [ -x /Local/Library/NBIME/bin/nbime-start.sh ] || [ -x /usr/local/lib/nbime/bin/nbime-start.sh ]; then
-	echo "servers: not built here; the installed package's are used"
 else
-	echo "servers: none; build Mozc (README)"
+	echo "Mozc: could not be built or downloaded (see above); servers that are installed stay"
 fi
 
 # Every GNUstep app of this user loads the IME (NSGlobalDomain), except

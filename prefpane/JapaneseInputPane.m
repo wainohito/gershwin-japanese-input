@@ -61,6 +61,68 @@ JIRowLabel(CGFloat y, NSString *text)
   return l;
 }
 
+/* ------------------------------------------------------------------ */
+/* On or off: an application loads the input method when the user's
+   GSAppKitUserBundles (NSGlobalDomain) lists it. Gershwin keeps bundles
+   of its own there; they stay. */
+
+static NSString * const JIBundleName = @"NBInputMethod.bundle";
+
+/* The input method: the user's own (install.sh) or everybody's. */
+static NSString *
+input_method_path(void)
+{
+  NSArray *dirs = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
+    NSUserDomainMask | NSLocalDomainMask | NSSystemDomainMask, YES);
+  for (NSString *dir in dirs)
+    {
+      NSString *p = [[dir stringByAppendingPathComponent: @"Bundles"]
+		      stringByAppendingPathComponent: JIBundleName];
+      if ([[NSFileManager defaultManager] fileExistsAtPath: p])
+	return p;
+    }
+  return nil;
+}
+
+static NSArray *
+user_bundles(void)
+{
+  NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+  [d synchronize];
+  id list = [[d persistentDomainForName: NSGlobalDomain] objectForKey: @"GSAppKitUserBundles"];
+  if (list == nil)		/* the system's, if it has one */
+    list = [d objectForKey: @"GSAppKitUserBundles"];
+  return [list isKindOfClass: [NSArray class]] ? list : [NSArray array];
+}
+
+static BOOL
+input_method_on(void)
+{
+  for (NSString *b in user_bundles())
+    if ([[b lastPathComponent] isEqual: JIBundleName]
+	&& [[NSFileManager defaultManager] fileExistsAtPath: b])
+      return YES;
+  return NO;
+}
+
+static void
+set_input_method_on(BOOL on)
+{
+  NSMutableArray *list = [NSMutableArray array];
+  for (NSString *b in user_bundles())
+    if (![[b lastPathComponent] isEqual: JIBundleName])
+      [list addObject: b];
+  NSString *path = input_method_path();
+  if (on && path != nil)
+    [list addObject: path];
+  NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+  NSMutableDictionary *global = [NSMutableDictionary dictionaryWithDictionary:
+				  [d persistentDomainForName: NSGlobalDomain]];
+  [global setObject: list forKey: @"GSAppKitUserBundles"];
+  [d setPersistentDomain: global forName: NSGlobalDomain];
+  [d synchronize];
+}
+
 @interface JapaneseInputPane : NSPreferencePane
 @end
 
@@ -160,8 +222,8 @@ model_installed(NSString *model)
 /* Rebuilds the tabs when anything they show has changed. */
 - (void) _reload
 {
-  NSString *state = [NSString stringWithFormat: @"%@\n%@\n%@\n%lu",
-			      NBIMESettings(), [self _mozcState], [self _azookeyState],
+  NSString *state = [NSString stringWithFormat: @"%d\n%@\n%@\n%@\n%lu",
+			      input_method_on(), NBIMESettings(), [self _mozcState], [self _azookeyState],
 			      (unsigned long)[NBIMEUserDictEntries() count]];
   if ([state isEqualToString: _shown])
     return;
@@ -231,18 +293,25 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
 
 - (NSView *) _engineSection: (CGFloat)width
 {
-  if (!NBIMEEnginesInstalled())
-    {
-      JIFlippedView *none = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
-      CGFloat h = add_note(none, 0, 0, width, @"変換エンジンが入っていません。入れ方は README にあります。");
-      [none setFrameSize: NSMakeSize(width, h)];
-      return none;
-    }
   NSDictionary *s = NBIMESettings();
   BOOL azookey = [[s objectForKey: @"Engine"] isEqualToString: @"azookey"];
   BOOL zenzai = [[s objectForKey: @"Zenzai"] boolValue];
   JIFlippedView *v = [[JIFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 100)];
   CGFloat y = 0, x2 = JIIndent;
+
+  [[self _button: NSMakeRect(0, y, width, JISwitchHeight) type: NSSwitchButton
+	   title: @"日本語入力を使う" state: input_method_on()
+	  action: @selector(toggleInputMethod:) in: v]
+    setEnabled: input_method_path() != nil];
+  y += JILine;
+  y += add_note(v, x2, y, width - x2, @"次に開くアプリケーションから変わります。") + JIRowGap;
+
+  if (!NBIMEEnginesInstalled())
+    {
+      y += add_note(v, 0, y, width, @"変換エンジンが入っていません。入れ方は README にあります。");
+      [v setFrameSize: NSMakeSize(width, y)];
+      return v;
+    }
   BOOL haveMozc = NBIMEEngineInstalled(@"mozc");
   BOOL haveAzooKey = NBIMEEngineInstalled(@"azookey");
 
@@ -441,6 +510,12 @@ add_note(NSView *view, CGFloat x, CGFloat y, CGFloat width, NSString *text)
     postNotificationName: NBIMESetEngineRequest object: nil
 		userInfo: [NSDictionary dictionaryWithObject: engine forKey: @"Engine"]
       deliverImmediately: YES];
+  [self _reload];
+}
+
+- (void) toggleInputMethod: (id)sender
+{
+  set_input_method_on([sender state] == NSOnState);
   [self _reload];
 }
 

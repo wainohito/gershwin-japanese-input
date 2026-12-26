@@ -33,15 +33,22 @@ Terminal での日本語入力は gershwin-terminal 本体への変更です（[
 NextBSD の Gershwin で、デスクトップのユーザとして実行します。
 
 ```sh
-gmake -C server-mozc
-server-mozc/get-mozc.sh              # FreeBSD の ja-mozc-server から Mozc のサーバを取り出す
-server-azookey/build.sh              # azooKey も使うとき。Swift 6 と azooKey の llama.cpp が必要（下を参照）
+server-azookey/build.sh              # azooKey も使うときだけ。Swift 6 と azooKey の llama.cpp が必要（下を参照）
 ./install.sh
 ```
 
-変換サーバを自分でビルドしない場合は、パッケージで /Local/Library/NBIME か /usr/local/lib/nbime に入った変換サーバが使われます。
+install.sh は、Mozc のサーバを FreeBSD の ja-mozc-server パッケージからダウンロードして（約 14 MB）、入れます。GTK 3 があれば、GTK アプリ用のモジュールも入れます。
 
-前の版の anthy は、Mozc に置き換わりました。前の版から更新するときは、`git pull` のあと、上の gmake と get-mozc.sh を実行してから `./install.sh` で入れ直してください。anthy を選んでいた場合は Mozc になり、azooKey を選んでいた場合はそのままです。学習と単語登録も残ります。
+GNUstep のアプリの分だけを全ユーザ用に入れることもできます（GTK アプリ用と azooKey は入りません）。Gershwin の Build でこのフォルダの GNUmakefile を開いても同じです。
+
+```sh
+. /System/Library/Makefiles/GNUstep.sh
+gmake && sudo -E gmake install
+```
+
+この場合は、入れたあとにシステム環境設定の「日本語入力」で「日本語入力を使う」をオンにします。
+
+前の版の anthy は、Mozc に置き換わりました。前の版から更新するときは、`git pull` のあと、`./install.sh` で入れ直してください。anthy を選んでいた場合は Mozc になり、azooKey を選んでいた場合はそのままです。学習と単語登録も残ります。
 
 install.sh は NSGlobalDomain の GSAppKitUserBundles に NBInputMethod.bundle を追加します。各アプリは、次に起動したときから日本語を入力できます。入力メニューを出すには、Menu をいったん終了します（gershwin-session がまた起動します）。
 
@@ -143,11 +150,11 @@ document edited; the commit is one ordinary insertText:.
 On Gershwin (NextBSD), as the desktop user:
 
 ```sh
-gmake -C server-mozc
-server-mozc/get-mozc.sh       # mozc_server, from FreeBSD's ja-mozc-server
 server-azookey/build.sh       # only for azooKey too; see "The azooKey server" below
 ./install.sh
 ```
+
+It downloads Mozc's server (14 MB) from FreeBSD's ja-mozc-server package.
 
 | What | Where |
 |---|---|
@@ -155,14 +162,27 @@ server-azookey/build.sh       # only for azooKey too; see "The azooKey server" b
 | JapaneseInput.gsmenuextra | /Local/Library/MenuExtras |
 | JapaneseInput.prefPane | /Local/Library/Bundles |
 | im-nbime.so, immodules.cache | /Local/Library/NBIME/lib/gtk-3.0 |
-| servers, nbime-start.sh | ~/Library/NBIME/bin (when built here) |
+| servers, nbime-start.sh | ~/Library/NBIME |
 
-Without servers built here, a package's are used: NBIMEProgramDir() takes
-the first of ~/Library/NBIME, /Local/Library/NBIME and
-/usr/local/lib/nbime that has bin/nbime-start.sh.
+The part for GNUstep applications can also be installed for every user,
+without the GTK module and azooKey. Gershwin's Build does the same with
+the GNUmakefile at the top:
 
-Mozc took anthy's place. To update an earlier version, `git pull`, run the
-first two commands above and ./install.sh again. A saved choice of anthy
+```sh
+. /System/Library/Makefiles/GNUstep.sh
+gmake && sudo -E gmake install
+```
+
+This puts the bundle in /Local/Library/Bundles and Mozc in
+/Local/Library/NBIME, next to the menu and the pane. Each user then turns
+it on in System Preferences > Japanese Input ("日本語入力を使う"), which adds
+the bundle to their GSAppKitUserBundles.
+
+The servers used are those in the first of ~/Library/NBIME, /Local/Library/NBIME and
+/usr/local/lib/nbime that has bin/nbime-start.sh (NBIMEProgramDir()).
+
+Mozc took anthy's place. To update an earlier version, `git pull` and run
+./install.sh again. A saved choice of anthy
 becomes Mozc and azooKey stays; learning and the user dictionary are kept.
 
 install.sh adds the bundle to NSGlobalDomain GSAppKitUserBundles, next to
@@ -191,7 +211,8 @@ Japanese text needs a font with kana and kanji as the GNUstep system font
 on a Japanese login. GNUstep also needs
 GNUSTEP_STRING_ENCODING=NSUTF8StringEncoding for Japanese file names.
 
-Undo: remove the bundle from GSAppKitUserBundles, and the group from
+Undo: turn it off in the pane (or remove the bundle from
+GSAppKitUserBundles), and the group from
 ToolkitIntegration.plist.
 
 ### How the servers start

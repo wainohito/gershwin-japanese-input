@@ -1,8 +1,12 @@
+# NBInputMethod.bundle, the input method in GNUstep applications. It goes
+# to Library/Bundles of the installation domain: /Local, or with
+# GNUSTEP_INSTALLATION_DOMAIN=USER yours. An application loads it when
+# GSAppKitUserBundles names it (the pane's switch, or install.sh).
 include $(GNUSTEP_MAKEFILES)/common.make
 
 BUNDLE_NAME = NBInputMethod
 BUNDLE_EXTENSION = .bundle
-BUNDLE_INSTALL_DIR = $(GNUSTEP_USER_LIBRARY)/Bundles
+BUNDLE_INSTALL_DIR = $(GNUSTEP_LIBRARY)/Bundles
 
 NBInputMethod_OBJC_FILES = \
 	NBIMLoader.m \
